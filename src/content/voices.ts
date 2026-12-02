@@ -321,6 +321,80 @@ export const VOICES: Record<string, Voice> = {
     folklore:
       "East Asian dragons are often painted chasing a flaming pearl, a symbol of wisdom. Unlike European dragons they bring the rain, and most of them have no wings at all.",
   },
+  scowlshell: {
+    pitch: 63,
+    greet: "Hmph. …I mean, hello. Let's begin.",
+    cheer: ["A worthy line.", "Most honourable!"],
+    oops: "A setback. We do not retreat.",
+    idle: "*polishing its scowl*",
+    win: "Victory! …sorry, was that loud?",
+    pet: ["Mind the face, it's for show.", "*happy clicking*"],
+    letters: [
+      "I helped a hermit crab move house today. The face on my back glared the whole time. The hermit crab was very brave about it.",
+      "A wave knocked over my shell collection. I apologised to the wave. It came back and did it again. Waves are like that.",
+    ],
+    folklore:
+      "Heike crabs are real: the ridges on their shells look like scowling faces. Legend says they carry the spirits of Heike samurai who drowned at the Battle of Dan-no-ura in 1185.",
+  },
+  driftjelly: {
+    pitch: 86,
+    greet: "Hum something? I'll light the way.",
+    cheer: ["Glow!", "Ooh, brighter!"],
+    oops: "Flicker… still here!",
+    idle: "*bobbing with the waves*",
+    win: "All lit up!",
+    pet: ["Squishy! Hehe.", "*soft glow*"],
+    letters: [
+      "A fisherman rowed home very late tonight, humming. He was terrible. I lit him all the way to the pier anyway.",
+      "The tide went out and left me in a puddle for an hour. A crab kept me company. He looked grumpy, but he wasn't.",
+    ],
+    folklore:
+      "Some real jellyfish make their own light. The crystal jelly glows green thanks to a protein that scientists later used to light up living cells, work that won a Nobel Prize in 2008.",
+  },
+  lanternmaw: {
+    pitch: 57,
+    greet: "Hello! Please don't swim away.",
+    cheer: ["Lovely light!", "Bright idea!"],
+    oops: "Oh dear. Keep the lantern up.",
+    idle: "*polishing its lantern*",
+    win: "Ah! Now that's illuminating.",
+    pet: ["Watch the teeth! …Thank you.", "*shy rumble*"],
+    letters: [
+      "A little fish stayed to read by my lantern tonight. It's a long book. I hope it stays for the whole thing.",
+      "I practised smiling with my mouth closed. It looks like I'm holding in a sneeze. Progress!",
+    ],
+    folklore: "Deep-sea anglerfish hunt with a glowing lure on their heads. In many of them the light is made by bacteria living inside the lure, not by the fish itself.",
+  },
+  kamemaru: {
+    pitch: 66,
+    greet: "All aboard! And don't open the box.",
+    cheer: ["Steady as she goes!", "Smooth sailing!"],
+    oops: "A bump in the current. Hold on!",
+    idle: "*checking the box is still shut*",
+    win: "Arrived! Mind the step.",
+    pet: ["Shell scratches! Wonderful.", "*slow happy blink*"],
+    letters: [
+      "Ferried a family of crabs to the palace today. They asked about the box. I said no. They asked again. I said no in a nicer voice.",
+      "The box is still closed. I just wanted you to know. I check it every morning.",
+    ],
+    folklore:
+      "In the tale of Urashima Tarō, a fisherman rides a turtle to the Dragon Palace under the sea. When he comes home and opens the forbidden box, three hundred years catch up with him at once.",
+  },
+  hollowhale: {
+    pitch: 50,
+    greet: "Ohhh… a puzzle. Lovely. Slowly now.",
+    cheer: ["Mmmm, splendid.", "Whoosh!"],
+    oops: "Steady… the village is asleep.",
+    idle: "*a deep, happy snore*",
+    win: "A song for the moon!",
+    pet: ["Mind the lighthouse!", "*rumbling whale song*"],
+    letters: [
+      "The bakers on my back made a cake for my birthday. I couldn't eat it, but I could smell it, which is almost the same.",
+      "Someone on my back is learning the flute. I am trying very hard not to wiggle.",
+    ],
+    folklore:
+      "Sailors' tales from the voyage of Saint Brendan to the Thousand and One Nights tell of travellers who land on an island, light a fire, and discover it's a sleeping whale.",
+  },
 };
 
 /** A letter's stable id, used to remember which ones have arrived. */

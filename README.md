@@ -2,9 +2,9 @@
 
 # Glimmergrid: An Ink Nonogram Tale
 
-An original nonogram (picross) game for the web, drawn in an ink manga style: black ink on paper, screentones, brush lines and one vermilion accent. Solve hand-crafted picture-logic puzzles across four chapters to wake twenty sleeping familiars. Each one is a hand-inked SVG illustration, drawn entirely in code.
+An original nonogram (picross) game for the web, drawn in an ink manga style: black ink on paper, screentones, brush lines and one vermilion accent. Solve hand-crafted picture-logic puzzles across five chapters to wake twenty-five sleeping familiars. Each one is a hand-inked SVG illustration, drawn entirely in code.
 
-- **20 puzzles** from gentle 5×5 sketches to 30×30 expert line-art, each verified to have exactly one solution reachable by logic and rated for difficulty
+- **25 puzzles** from gentle 5×5 sketches to 30×30 expert line-art, each verified to have exactly one solution reachable by logic and rated for difficulty
 - **Classic mode** for experienced solvers: nothing is checked, undo/redo, impossible lines turn red. **Guided mode** checks every move and uses hearts
 - Drag-to-paint with axis lock and a live run counter, mark tool, auto-cross, per-clue progress, pinch/ctrl-wheel zoom with sticky clues
 - Solved pictures are re-inked as smooth brush drawings, and the familiar inks itself in on the victory screen

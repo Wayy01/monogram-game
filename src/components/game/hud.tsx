@@ -81,7 +81,7 @@ export function InkCount({ store, compact = false }: { store: GameStoreApi; comp
         <div className="h-full bg-ink transition-[width] duration-300 ease-(--ease-out-expo)" style={{ width: `${ratio * 100}%` }} />
       </div>
       {/* `compact`: narrow phones keep just the bar (it still reports the count to screen readers). */}
-      <span className={`shrink-0 font-display text-[11px] tabular-nums text-ink-3 ${compact ? "max-[479px]:hidden" : ""}`}>
+      <span className={`shrink-0 font-display text-[11px] tabular-nums text-ink-3 ${compact ? "max-[379px]:hidden" : ""}`}>
         {filled}/{total}
       </span>
     </div>

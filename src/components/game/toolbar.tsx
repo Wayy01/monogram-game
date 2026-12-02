@@ -8,7 +8,7 @@ import type { Tool } from "@/game/types";
 import { play } from "@/lib/audio";
 import { haptic } from "@/lib/haptics";
 
-import { CrossGlyph, FillGlyph, LanternGlyph, RedoIcon, UndoIcon, ZoomInIcon, ZoomOutIcon } from "../ui/icons";
+import { CrossGlyph, FillGlyph, LanternGlyph, RedoIcon, RetryIcon, UndoIcon, ZoomInIcon, ZoomOutIcon } from "../ui/icons";
 
 function ToolButton({ tool, active, compact, onSelect }: { tool: Tool; active: boolean; compact: boolean; onSelect: () => void }) {
   return (
@@ -35,7 +35,7 @@ function ToolButton({ tool, active, compact, onSelect }: { tool: Tool; active: b
 }
 
 const square =
-  "relative flex size-[52px] shrink-0 max-[380px]:size-[46px] items-center justify-center border-[2.5px] border-ink bg-paper text-ink shadow-[3px_3px_0_var(--color-ink)] " +
+  "relative flex size-[52px] shrink-0 max-[420px]:size-[46px] items-center justify-center border-[2.5px] border-ink bg-paper text-ink shadow-[3px_3px_0_var(--color-ink)] " +
   "transition-[translate,box-shadow] duration-100 active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0_var(--color-ink)] " +
   "disabled:opacity-35 disabled:pointer-events-none";
 
@@ -44,11 +44,14 @@ export function Toolbar({
   zoomable,
   zoomed,
   onToggleZoom,
+  onRestart,
 }: {
   store: GameStoreApi;
   zoomable: boolean;
   zoomed: boolean;
   onToggleZoom: () => void;
+  /** Instant restart (no confirmation; in classic mode an undo brings the board back). */
+  onRestart: () => void;
 }) {
   const tool = useStore(store, (s) => s.tool);
   const mode = useStore(store, (s) => s.mode);
@@ -56,9 +59,10 @@ export function Toolbar({
   const playing = useStore(store, (s) => s.status === "playing");
   const canUndo = useStore(store, (s) => s.canUndo);
   const canRedo = useStore(store, (s) => s.canRedo);
+  const started = useStore(store, (s) => s.started);
 
-  // With undo, redo, zoom and hint all showing, phones drop the tool labels.
-  const compact = (mode === "classic" ? 2 : 0) + (zoomable ? 1 : 0) >= 2;
+  // With undo, redo, zoom, hint and restart all showing, phones drop the tool labels.
+  const compact = (mode === "classic" ? 2 : 0) + (zoomable ? 1 : 0) >= 1;
 
   const select = (t: Tool) => {
     if (t === tool) return;
@@ -68,7 +72,8 @@ export function Toolbar({
   };
 
   return (
-    <div className="flex w-full max-w-xl items-center gap-2 sm:gap-2.5">
+    // Phones: redo hides below 440px (Ctrl+Shift+Z still works) so the restart button fits without squeezing the tools.
+    <div className="flex w-full max-w-xl items-center gap-2 max-[359px]:gap-1.5 sm:gap-2.5">
       <div role="radiogroup" aria-label="Tool" className="flex min-w-0 flex-1 border-[2.5px] border-ink bg-paper shadow-[3px_3px_0_var(--color-ink)]">
         <ToolButton tool="fill" active={tool === "fill"} compact={compact} onSelect={() => select("fill")} />
         <span aria-hidden className="w-[2.5px] bg-ink" />
@@ -82,7 +87,7 @@ export function Toolbar({
           </button>
           <button
             type="button"
-            className={`${square} max-[380px]:hidden`}
+            className={`${square} max-[440px]:hidden`}
             disabled={!playing || !canRedo}
             onClick={() => store.getState().redo()}
             aria-label="Redo"
@@ -111,6 +116,10 @@ export function Toolbar({
         <span className="absolute -right-2 -top-2 grid size-5 place-items-center border-2 border-ink bg-red font-display text-[10px] text-paper">
           {hintsLeft}
         </span>
+      </button>
+
+      <button type="button" className={square} disabled={!playing || !started} onClick={onRestart} aria-label="Restart level" title="Restart (Shift+R)">
+        <RetryIcon size={22} />
       </button>
     </div>
   );

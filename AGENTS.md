@@ -1,6 +1,6 @@
 # AGENTS.md: working on Glimmergrid
 
-Glimmergrid is an original nonogram (picross) game for the web, drawn in an **ink manga** style: black ink on warm paper, screentone dots, brush lines and one vermilion accent. Players solve picture-logic puzzles across a world map (20 levels in 4 chapters, 5×5 up to 30×30 expert line-art). Each solved puzzle is re-inked as a smooth brush drawing and "awakens" a familiar with a hand-inked SVG illustration, which goes into the Grimoire.
+Glimmergrid is an original nonogram (picross) game for the web, drawn in an **ink manga** style: black ink on warm paper, screentone dots, brush lines and one vermilion accent. Players solve picture-logic puzzles across a world map (25 levels in 5 chapters, 5×5 up to 30×30 expert line-art). Each solved puzzle is re-inked as a smooth brush drawing and "awakens" a familiar with a hand-inked SVG illustration, which goes into the Grimoire.
 
 Around the story levels: each chapter ends in a **manga page** (a finale split into panel puzzles), there is a generated **Daily Inkblot**, awakened familiars lend **charms**, 3-star clears unlock each familiar's **tale**, and a **recovery code** moves progress between devices.
 
@@ -93,9 +93,10 @@ src/
 - Hints: in classic mode they first erase wrong marks. Otherwise they reveal everything logic can deduce in the most informative line.
 - Stars: classic 3/2/1 for 0/1/2+ hints; guided 3/2/1 for 0/1/2+ (mistakes + hints). Best stars, time, fewest hints and fewest mistakes are kept per level.
 - Level *n* unlocks when level *n − 1* is completed.
-- **Restart** (header ↺ / Shift+R) is instant with no confirmation. In classic mode the next undo brings the old board back.
+- **Restart** (↺ at the right end of the bottom toolbar / Shift+R) is instant with no confirmation. In classic mode the next undo brings the old board back.
 - **Charms:** on a level's or panel's intro, pick an awakened familiar. Its element decides the perk (`src/content/charms.ts`): ink the fullest row/column, cross the border blanks, reveal a centre patch, +1 heart (guided only), +1 hint… A charmed clear completes the puzzle and unlocks what's next, but records **0 stars and no records**; it earns a seal (`charm_id`) instead. Not available on the daily.
 - **Tales** unlock at 3 stars (so never through a charm).
+- **Chapters:** Whisperwood, Mistpeak Pass, Moonlit Shrine, The Inkwell Abyss, Lantern Harbor (map scenery: forest, mountain, shrine, abyss, harbor).
 - **Manga pages** unlock when every level in their chapter is awake. They never gate the next chapter. Panels can be solved in any order.
 - **Daily inkblot:** one per UTC day, sized by weekday (Mon–Tue 10, Wed–Fri 15, Sat–Sun 20). Ranked by time + 30 s per hint, using the **first** clear only. Today's and yesterday's dailies are playable; streaks count consecutive solved days.
 - **Puzzle ids** in `level_progress.level_id`: level slugs, `pg-<page id>-<n>` for panels, `daily-YYYY-MM-DD` for dailies. All of them are permanent keys.

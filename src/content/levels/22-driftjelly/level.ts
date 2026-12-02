@@ -1,0 +1,48 @@
+import { defineLevel } from "../../define-level";
+
+export default defineLevel({
+  id: "driftjelly",
+  name: "Driftjelly",
+  epithet: "Lantern of the Low Tide",
+  chapter: "harbor",
+  element: "pearl",
+  difficulty: 5,
+  intro: "A small light bobs under the water, keeping time with the waves.",
+  lore: "Driftjellies float in from the deep on summer nights and light the harbor for anyone rowing home late. They glow brighter when someone hums, and dimmer when someone hums badly.",
+  tale: [
+    "Every boat that leaves Lantern Harbor carries a paper lantern, and every lantern, one day, goes out. Most are fished out of the water, dried, and lit again. A few drift out past the breakwater, sink into the dark, and keep glowing anyway.",
+    "Those are the Driftjellies. They remember being lanterns, so each night they float back up and bob along the harbor mouth, lighting the way for anyone rowing home late. Sailors hum to them. The jellies glow a little brighter for good singers and politely dim for bad ones.",
+    "If you ever see one, hum something. It will light you all the way to the pier, even if you're terrible.",
+  ],
+  // 20×20
+  art: [
+    "....................",
+    "....................",
+    "......ppplpppp......",
+    ".....plppppplpp....k",
+    "...lpppppppppppl....",
+    "...pppkppppppkppp...",
+    "...pppkppppppkppp...",
+    "...prppppkkpppprp...",
+    "..pppppppppppppppp..",
+    "..kkkkkkkkkkkkkkkk..",
+    "...k...k...k...k....",
+    ".....k.k..k....k....",
+    "....k..k...k..k.....",
+    "...k.k.k....k.k.....",
+    "...k....k...k.k.....",
+    "...k.k..kk..k..k....",
+    "....k....k.kk.k.k...",
+    ".....k...kk.....k...",
+    ".....k..k.k.....k...",
+    ".....k....k....k....",
+  ],
+  palette: {
+    ".": "paper",
+    k: "ink",
+    l: "tone-light",
+    p: "paper",
+    r: "red",
+  },
+  illustration: () => import("./illustration"),
+});

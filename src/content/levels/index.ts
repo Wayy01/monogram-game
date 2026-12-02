@@ -30,6 +30,11 @@ import grinhorn from "./17-grinhorn/level";
 import cinderplume from "./18-cinderplume/level";
 import twintail from "./19-twintail/level";
 import stormcoil from "./20-stormcoil/level";
+import scowlshell from "./21-scowlshell/level";
+import driftjelly from "./22-driftjelly/level";
+import lanternmaw from "./23-lanternmaw/level";
+import kamemaru from "./24-kamemaru/level";
+import hollowhale from "./25-hollowhale/level";
 // @level-imports (new imports go above this line — `npm run levels:new` inserts here)
 
 export const LEVEL_DEFINITIONS: readonly LevelDefinition[] = [
@@ -53,5 +58,10 @@ export const LEVEL_DEFINITIONS: readonly LevelDefinition[] = [
   cinderplume,
   twintail,
   stormcoil,
+  scowlshell,
+  driftjelly,
+  lanternmaw,
+  kamemaru,
+  hollowhale,
   // @level-list (new levels go above this line)
 ];

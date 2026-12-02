@@ -8,12 +8,13 @@ import type { PuzzleSpec } from "./engine";
  *  - blanks               cross the blank cells of the emptiest row and column
  *  - edges                cross the blank cells around the border
  *  - patch                reveal a square at the centre
+ *  - corners              reveal a small square in each corner
  *  - stars                ink a few scattered picture cells
  *  - heart / hint / boost +1 heart (Guided), +1 hint, or both
  */
-export type CharmEffect = "row" | "column" | "twin" | "blanks" | "edges" | "patch" | "stars" | "heart" | "hint" | "boost";
+export type CharmEffect = "row" | "column" | "twin" | "blanks" | "edges" | "patch" | "corners" | "stars" | "heart" | "hint" | "boost";
 
-export const CHARM_EFFECTS: readonly CharmEffect[] = ["row", "column", "twin", "blanks", "edges", "patch", "stars", "heart", "hint", "boost"];
+export const CHARM_EFFECTS: readonly CharmEffect[] = ["row", "column", "twin", "blanks", "edges", "patch", "corners", "stars", "heart", "hint", "boost"];
 
 /** Effects that do nothing in classic mode (there are no hearts). */
 export function isGuidedOnly(effect: CharmEffect): boolean {
@@ -96,6 +97,13 @@ export function charmReveal(spec: PuzzleSpec, effect: CharmEffect | null): { ind
       const r0 = Math.floor((h - k) / 2);
       const c0 = Math.floor((w - k) / 2);
       for (let r = r0; r < r0 + k; r++) for (let c = c0; c < c0 + k; c++) truth(r, c);
+      break;
+    }
+    case "corners": {
+      const k = Math.max(2, Math.round(Math.min(w, h) / 8));
+      for (const [r0, c0] of [[0, 0], [0, w - k], [h - k, 0], [h - k, w - k]] as const) {
+        for (let r = r0; r < r0 + k; r++) for (let c = c0; c < c0 + k; c++) truth(r, c);
+      }
       break;
     }
     case "stars": {

@@ -26,6 +26,11 @@ export const ACCESSORY_ANCHORS: Record<string, { x: number; y: number; rotate: n
   cinderplume: { x: 224, y: 110, rotate: 14, scale: 0.95 },
   twintail: { x: 196, y: 118, rotate: 18, scale: 1.1 },
   stormcoil: { x: 114, y: 68, rotate: -14, scale: 1.05 },
+  scowlshell: { x: 278, y: 192, rotate: 18 },
+  driftjelly: { x: 264, y: 102, rotate: 24 },
+  lanternmaw: { x: 168, y: 142, rotate: -20 },
+  kamemaru: { x: 86, y: 222, rotate: -16, scale: 1 },
+  hollowhale: { x: 80, y: 212, rotate: -24 },
 };
 
 const stroke = { stroke: INK, strokeWidth: 4, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };

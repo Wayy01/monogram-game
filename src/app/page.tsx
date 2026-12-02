@@ -9,6 +9,17 @@ import { LEVELS } from "@/content/registry";
 import { dailySummary } from "@/lib/daily-summary";
 import { loadProgress } from "@/lib/progress";
 
+const ONES = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
+const TENS = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+
+/** "Twenty-five", so the blurb keeps up as levels are added. */
+function countWord(n: number): string {
+  if (n < 20) return ONES[n] ?? String(n);
+  if (n >= 100) return String(n);
+  const ones = ONES[n % 10]!.toLowerCase();
+  return `${TENS[Math.floor(n / 10)]}${ones ? `-${ones}` : ""}`;
+}
+
 export default async function TitlePage() {
   const { progress } = await loadProgress();
   const awakened = LEVELS.filter((l) => progress[l.id]?.completed).length;
@@ -28,7 +39,7 @@ export default async function TitlePage() {
             <Wordmark />
           </div>
           <p className="mt-6 max-w-sm animate-[rise_0.8s_var(--ease-out-expo)_0.12s_both] border-y-2 border-ink bg-paper/85 px-4 py-3 text-center text-[15px] leading-relaxed text-ink-2">
-            Twenty familiars sleep inside unfinished drawings. Solve each pattern, from gentle 5×5 sketches to 30×30 expert scrolls, and ink them awake.
+            {countWord(LEVELS.length)} familiars sleep inside unfinished drawings. Solve each pattern, from gentle 5×5 sketches to 30×30 expert scrolls, and ink them awake.
           </p>
 
           <nav className="mt-8 flex w-full max-w-xs animate-[rise_0.8s_var(--ease-out-expo)_0.24s_both] flex-col gap-4" aria-label="Main">

@@ -1,3 +1,4 @@
+import { CHAPTERS } from "./chapters";
 import { goalMet, type PlayerStats, type StatGoal } from "./stats";
 
 /**
@@ -31,7 +32,7 @@ export const STICKERS: readonly Sticker[] = [
   { id: "star-gazer", name: "Star Gazer", hint: "Collect 30 stars.", glyph: "✸", shape: "burst", red: true, goal: { stat: "stars", at: 30 } },
   { id: "best-friends", name: "Best Friends", hint: "Fill all five hearts of one familiar.", glyph: "♥", shape: "circle", red: true, goal: { stat: "maxHearts", at: 5 } },
   { id: "seven-suns", name: "Seven Suns", hint: "Solve the daily inkblot 7 days in a row.", glyph: "☀", shape: "burst", goal: { stat: "bestStreak", at: 7 } },
-  { id: "grand-tour", name: "Grand Tour", hint: "Wake every familiar in every chapter.", glyph: "◆", shape: "scallop", red: true, goal: { stat: "chaptersDone", at: 4 } },
+  { id: "grand-tour", name: "Grand Tour", hint: "Wake every familiar in every chapter.", glyph: "◆", shape: "scallop", red: true, goal: { stat: "chaptersDone", at: CHAPTERS.length } },
   { id: "night-owl", name: "Night Owl", hint: "Solve something between midnight and 5 a.m.", glyph: "☾", shape: "circle", event: "night-owl" },
   { id: "early-bird", name: "Early Bird", hint: "Solve something between 5 and 8 a.m.", glyph: "☼", shape: "burst", red: true, event: "early-bird" },
   { id: "quick-brush", name: "Quick Brush", hint: "Solve a 15×15 or bigger in under 2 minutes, without a charm.", glyph: "ϟ", shape: "tag", event: "quick-brush" },

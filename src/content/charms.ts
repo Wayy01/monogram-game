@@ -32,6 +32,7 @@ export const CHARMS: Record<ElementId, Charm> = {
   ember: charm("Hearth Ember", "One extra heart. Guided mode only.", "heart"),
   bloom: charm("Second Bloom", "One extra hint.", "hint"),
   storm: charm("Thunderclap", "One extra hint, and one extra heart in Guided.", "boost"),
+  pearl: charm("Tide Pools", "A small square in each corner is revealed.", "corners"),
 };
 
 /** The puzzle as played with a charm: extra hearts and hints folded in. */

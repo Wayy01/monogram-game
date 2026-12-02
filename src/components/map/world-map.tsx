@@ -26,6 +26,7 @@ const SCENERY: Record<Scenery, { props: [PropKind, number][]; inverted: boolean 
   mountain: { props: [["peak", 4], ["pine", 4], ["cloud", 3], ["rock", 3], ["grass", 2]], inverted: false },
   shrine: { props: [["torii", 2], ["lantern", 3], ["bamboo", 4], ["sakura", 3], ["rock", 2], ["grass", 3]], inverted: false },
   abyss: { props: [["wave", 5], ["kelp", 4], ["swirl", 3], ["rock", 3]], inverted: true },
+  harbor: { props: [["wave", 6], ["boat", 3], ["gull", 3], ["buoy", 2], ["lighthouse", 1], ["rock", 2]], inverted: false },
 };
 
 /** Rounded so server (Node) and browser Math.sin agree to the last digit. */
@@ -286,6 +287,21 @@ function Backdrop({ scenery, height, u }: { scenery: Scenery; height: number; u:
           <circle cx={VB_W - 70} cy={90} r={46} fill={RED} opacity="0.9" />
           {Array.from({ length: 6 }, (_, i) => (
             <path key={i} d={`M0 ${round1(140 + i * (height / 6))} Q ${VB_W / 2} ${round1(120 + i * (height / 6))} ${VB_W} ${round1(150 + i * (height / 6))}`} stroke={INK} strokeOpacity="0.08" strokeWidth="18" fill="none" />
+          ))}
+        </g>
+      );
+    case "harbor":
+      // A rolling sea: long swell lines and patches of light tone, with a red moon low on the water.
+      return (
+        <g>
+          <circle cx={74} cy={96} r={34} fill={RED} opacity="0.9" />
+          {Array.from({ length: Math.ceil(height / 70) }, (_, i) => {
+            const y = 150 + i * 70;
+            const a = round1(4 + rand() * 6);
+            return <path key={i} d={`M0 ${y} Q 50 ${y - a} 100 ${y} T 200 ${y} T 300 ${y} T 400 ${y}`} stroke={INK} strokeOpacity="0.1" strokeWidth="3" fill="none" />;
+          })}
+          {Array.from({ length: 4 }, (_, i) => (
+            <ellipse key={`t${i}`} cx={round1(rand() * VB_W)} cy={round1(160 + rand() * (height - 240))} rx={round1(70 + rand() * 60)} ry={round1(12 + rand() * 8)} fill={`url(#${u("tone-light")})`} opacity="0.45" />
           ))}
         </g>
       );

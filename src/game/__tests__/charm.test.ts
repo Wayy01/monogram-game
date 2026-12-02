@@ -47,6 +47,16 @@ describe("charm reveals", () => {
     }
   });
 
+  it("corners reveals a square in each corner", () => {
+    const cells = charmReveal(HOUSE, "corners");
+    expect(cells).toHaveLength(4 * 2 * 2);
+    for (const { index } of cells) {
+      const r = Math.floor(index / 9);
+      const c = index % 9;
+      expect((r < 2 || r >= 5) && (c < 2 || c >= 7)).toBe(true);
+    }
+  });
+
   it("stars inks a few picture cells", () => {
     const cells = charmReveal(HOUSE, "stars");
     expect(cells.length).toBeGreaterThanOrEqual(3);

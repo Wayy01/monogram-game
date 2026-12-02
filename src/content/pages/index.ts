@@ -8,9 +8,10 @@
  */
 import type { MangaPageDefinition } from "../types";
 
+import harbor from "./harbor";
 import inkwell from "./inkwell";
 import mistpeak from "./mistpeak";
 import moonshrine from "./moonshrine";
 import whisperwood from "./whisperwood";
 
-export const PAGE_DEFINITIONS: readonly MangaPageDefinition[] = [whisperwood, mistpeak, moonshrine, inkwell];
+export const PAGE_DEFINITIONS: readonly MangaPageDefinition[] = [whisperwood, mistpeak, moonshrine, inkwell, harbor];

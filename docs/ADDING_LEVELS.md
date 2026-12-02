@@ -180,7 +180,7 @@ export default function FrostlingArt({ className = "", animated = true, title = 
 
 - `viewBox="0 0 400 400"`, root class `art`, `data-still` when `animated` is false, `role="img"` + `aria-label`.
 - Transparent background. Keep the creature inside roughly x 30–370, y 30–370, centred around (200, 220).
-- **Every `id` (patterns, filters, clip paths) goes through `u()`**. Twenty copies render on the Grimoire page at once.
+- **Every `id` (patterns, filters, clip paths) goes through `u()`**. Every familiar renders on the Grimoire page at once.
 - It must read as a **solid black silhouette** (sleeping familiars are shown that way). A distinctive outline matters more than inner detail.
 - The victory screen "inks" the drawing in: every stroked shape draws itself, then fills fade in. This works automatically. Just keep outlines as strokes (not filled outline shapes).
 
@@ -218,8 +218,8 @@ Never reorder or rename shipped levels: player progress is stored by `id`.
 
 ## 4. New chapters, elements and scenery
 
-- **Chapter:** add an entry to `src/content/chapters.ts` and point levels at its `id`. The map automatically draws a new manga page for it. `scenery` picks the props and backdrop: `forest`, `mountain`, `shrine`, `abyss` (inverted black page). The prop tables are `SCENERY` in `src/components/map/world-map.tsx`, and the props themselves are in `src/components/map/props.tsx`.
-- **Element:** add the id to `ElementId` in `src/content/types.ts` and its ink accent to `src/content/elements.ts`.
+- **Chapter:** add an entry to `src/content/chapters.ts` and point levels at its `id`. The map automatically draws a new manga page for it. `scenery` picks the props and backdrop: `forest`, `mountain`, `shrine`, `abyss` (inverted black page), `harbor`. Give it a finale in `src/content/pages/` too (see section 5). The prop tables are `SCENERY` in `src/components/map/world-map.tsx`, and the props themselves are in `src/components/map/props.tsx`.
+- **Element:** add the id to `ElementId` in `src/content/types.ts`, its ink accent to `src/content/elements.ts`, and the charm it lends to `CHARMS` in `src/content/charms.ts` (a new charm effect goes in `src/game/charm.ts`).
 - The "to be continued" card at the bottom of the map is `ComingSoon` in `world-map.tsx`.
 
 ## 5. Manga pages (chapter finales)

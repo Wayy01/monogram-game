@@ -21,4 +21,5 @@ export const ELEMENTS: Record<ElementId, ElementStyle> = {
   shadow: { label: "Shadow", accent: "#2b2a2e", wash: "#e3e0da", glyph: "◐" },
   storm: { label: "Storm", accent: "#46566e", wash: "#e0e3e8", glyph: "ϟ" },
   earth: { label: "Earth", accent: "#8a5a2b", wash: "#efe3d3", glyph: "◆" },
+  pearl: { label: "Pearl", accent: "#7a6c8f", wash: "#ebe7ef", glyph: "❍" },
 };

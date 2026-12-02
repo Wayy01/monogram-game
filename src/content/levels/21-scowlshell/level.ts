@@ -1,0 +1,47 @@
+import { defineLevel } from "../../define-level";
+
+export default defineLevel({
+  id: "scowlshell",
+  name: "Scowlshell",
+  epithet: "Crab of the Sunken Banner",
+  chapter: "harbor",
+  element: "earth",
+  difficulty: 4,
+  intro: "Something on the beach is glaring at you. Sideways.",
+  lore: "Scowlshells carry the stern faces of old samurai on their backs and spend their lives trying to live up to them. Underneath, they are shy, polite, and very fond of tide pools.",
+  tale: [
+    "Long ago a fleet sank off this coast with all its banners flying, and ever since, the crabs here have worn stern samurai faces on their shells. Scowlshell's is the sternest of all. Fishermen throw it back without a word. Gulls fly the long way around.",
+    "The trouble is that Scowlshell is not stern at all. It collects pretty shells, apologises to the waves, and once spent a whole afternoon helping a lost hermit crab find a home that fit. The face on its back glared the entire time.",
+    "It has made its peace with this. A scary face, it has decided, is just a very good umbrella for a kind heart.",
+  ],
+  // 20×20
+  art: [
+    "....................",
+    "....................",
+    ".r.r..kk....kk..r.r.",
+    ".r.rr.kk....kk..r.rr",
+    ".rrrr..k....k...rrrr",
+    ".rrr...k....k...rrr.",
+    "..r....k....k....r..",
+    "...r.....tt.....r...",
+    "...r.kkttttttkk.r...",
+    "....rttkkttkkttr....",
+    "...ttt..tttt..ttt...",
+    "...tttttttttttttt...",
+    "...tttt.tttt.tttt...",
+    "...kttt......tttk...",
+    "...kttttttttttttkk..",
+    "..kk.tttttttttt.kk..",
+    "..kk.....tt.....kkk.",
+    ".kk..............kk.",
+    "..k..............kk.",
+    ".kk..............kk.",
+  ],
+  palette: {
+    ".": "paper",
+    k: "ink",
+    r: "red",
+    t: "tone",
+  },
+  illustration: () => import("./illustration"),
+});

@@ -18,9 +18,9 @@ import { useSettings } from "@/lib/settings";
 import { preloadFamiliar } from "../familiar/familiar-art";
 import { HowToPlay } from "../how-to-play";
 import { SettingsButton } from "../settings-button";
-import { Button, IconButton, IconLink } from "../ui/button";
+import { Button, IconLink } from "../ui/button";
 import { Dialog } from "../ui/dialog";
-import { BackIcon, DifficultyMarks, RetryIcon } from "../ui/icons";
+import { BackIcon, DifficultyMarks } from "../ui/icons";
 import { Board, fitCellSize, MAX_CELL, ZOOM_CELL } from "./board";
 import { Companion, pickCompanion } from "./companion";
 import { Hearts, InkCount, Timer } from "./hud";
@@ -353,10 +353,10 @@ export function GameScreen({
               {status === "won" ? <span className="font-brush text-2xl">{playTitle(p)}</span> : label}
             </h1>
             {/* Guided mode's hearts take the room, so the level number and timer keep priority on phones. */}
-            <span className={`shrink-0 font-display text-[11px] text-ink-3 ${mode === "guided" ? "max-[419px]:hidden" : ""}`}>
+            <span className={`shrink-0 font-display text-[11px] text-ink-3 ${mode === "guided" ? "max-[359px]:hidden" : ""}`}>
               {puzzle.width}×{puzzle.height}
             </span>
-            <DifficultyMarks value={puzzle.difficulty} size={8} className={`shrink-0 ${mode === "guided" ? "max-sm:hidden" : "max-[360px]:hidden"}`} />
+            <DifficultyMarks value={puzzle.difficulty} size={8} className={`shrink-0 ${mode === "guided" ? "max-[419px]:hidden" : "max-[360px]:hidden"}`} />
           </div>
           <div className="mt-1 flex items-center gap-3">
             <InkCount store={store} compact={mode === "guided"} />
@@ -364,9 +364,6 @@ export function GameScreen({
           </div>
         </div>
         {mode === "guided" && <Hearts store={store} />}
-        <IconButton label="Restart level (Shift+R)" className="size-10! max-[359px]:size-9!" disabled={status !== "playing" || !started} onClick={quickReset}>
-          <RetryIcon size={20} />
-        </IconButton>
         <SettingsButton className="size-10! max-[359px]:size-9!" onHelp={() => setHelpOpen(true)} />
       </header>
 
@@ -400,7 +397,7 @@ export function GameScreen({
             {charm.charm.name.toUpperCase()} · {charm.name}&apos;s charm
           </p>
         )}
-        <Toolbar store={store} zoomable={zoomable} zoomed={zoomed} onToggleZoom={toggleZoom} />
+        <Toolbar store={store} zoomable={zoomable} zoomed={zoomed} onToggleZoom={toggleZoom} onRestart={quickReset} />
       </footer>
 
       <p className="sr-only" aria-live="polite">

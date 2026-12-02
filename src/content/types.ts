@@ -4,7 +4,7 @@ import type { ComponentType } from "react";
  * Elemental affinity of a familiar. Drives the coloured-ink accent used for
  * its map node, intro badge and Grimoire page. Add new ones in `elements.ts`.
  */
-export type ElementId = "verdant" | "bloom" | "ember" | "lunar" | "astral" | "tide" | "frost" | "shadow" | "storm" | "earth";
+export type ElementId = "verdant" | "bloom" | "ember" | "lunar" | "astral" | "tide" | "frost" | "shadow" | "storm" | "earth" | "pearl";
 
 export interface IllustrationProps {
   className?: string;
@@ -79,7 +79,7 @@ export interface LevelDefinition {
   illustration: IllustrationLoader;
 }
 
-export type Scenery = "forest" | "mountain" | "shrine" | "abyss";
+export type Scenery = "forest" | "mountain" | "shrine" | "abyss" | "harbor";
 
 export interface ChapterDefinition {
   id: string;

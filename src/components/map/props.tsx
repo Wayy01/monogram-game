@@ -20,7 +20,11 @@ export type PropKind =
   | "sakura"
   | "wave"
   | "kelp"
-  | "swirl";
+  | "swirl"
+  | "boat"
+  | "lighthouse"
+  | "gull"
+  | "buoy";
 
 interface Ink {
   fg: string;
@@ -161,6 +165,46 @@ function draw(kind: PropKind, { fg, bg, toneFill, red }: Ink) {
           <path d="M-26 0 C -18 -4 -14 -14 -4 -16 C 6 -18 10 -10 6 -6 C 2 -3 -2 -8 2 -10" />
           <path d="M-4 0 C 4 -3 10 -9 18 -9 C 24 -9 26 -4 22 -2" />
           <path d="M-30 4 C -14 2 10 6 30 3" strokeWidth="1.6" />
+        </g>
+      );
+    case "boat":
+      // An origami paper boat riding the swell.
+      return (
+        <g {...sw} className="a-bob">
+          <path d="M-19 -9 L19 -9 L12 0 L-12 0 Z" fill={bg} stroke={fg} strokeWidth="2" />
+          <path d="M-10 -9 L0 -28 L10 -9 Z" fill={bg} stroke={fg} strokeWidth="2" />
+          <path d="M0 -28 L10 -9 L0 -9 Z" fill={toneFill} />
+          <path d="M0 -28 L0 -9 M-19 -9 L-8 -4" stroke={fg} strokeWidth="1.4" />
+          <path d="M-24 2 C -12 0 12 4 24 1" fill="none" stroke={fg} strokeWidth="1.6" />
+        </g>
+      );
+    case "lighthouse":
+      return (
+        <g {...sw}>
+          <path d="M-14 0 C -8 -4 8 -4 14 0" fill={bg} stroke={fg} strokeWidth="2" />
+          <path d="M-8 -2 L-5 -34 L5 -34 L8 -2 Z" fill={bg} stroke={fg} strokeWidth="2" />
+          <path d="M-7.2 -11 L7.2 -11 L6.4 -19 L-6.4 -19 Z" fill={red} />
+          <path d="M-5.8 -26 L5.8 -26" stroke={fg} strokeWidth="1.4" />
+          <path d="M-7 -34 L7 -34" stroke={fg} strokeWidth="2.4" />
+          <rect x="-5" y="-42" width="10" height="8" fill={bg} stroke={fg} strokeWidth="2" />
+          <rect x="-2.5" y="-40.5" width="5" height="5" fill={red} className="a-glow" />
+          <path d="M-7.5 -42 L0 -49 L7.5 -42 Z" fill={fg} stroke={fg} strokeWidth="1.6" />
+          <path d="M7 -38 L24 -44 M7 -38 L24 -32" stroke={fg} strokeWidth="1.2" opacity="0.55" />
+        </g>
+      );
+    case "gull":
+      return (
+        <g {...sw} fill="none" stroke={fg} strokeWidth="2" className="a-bob" style={{ animationDuration: "3.5s" }}>
+          <path d="M-11 -30 C -7 -37 -2 -37 0 -31 C 2 -37 7 -37 11 -30" />
+        </g>
+      );
+    case "buoy":
+      return (
+        <g {...sw} className="a-bob" style={{ animationDuration: "4s" }}>
+          <path d="M-7 0 C -7 -11 7 -11 7 0 Z" fill={red} stroke={fg} strokeWidth="2" />
+          <path d="M0 -9 L0 -19" stroke={fg} strokeWidth="2" />
+          <circle cx="0" cy="-21" r="2.6" fill={bg} stroke={fg} strokeWidth="1.6" />
+          <path d="M-13 1 C -4 -1 4 2 13 0" fill="none" stroke={fg} strokeWidth="1.4" />
         </g>
       );
     case "kelp":
