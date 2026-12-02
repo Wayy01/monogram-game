@@ -1,7 +1,7 @@
 import { useId } from "react";
 
 import { INK, InkDefs, paletteFill, PAPER, rough } from "@/content/ink";
-import { inkRegions, type Level } from "@/content/registry";
+import { inkRegions, type Puzzle } from "@/content/registry";
 
 /**
  * The solved puzzle re-drawn in ink: each colour region of the pixel picture
@@ -17,7 +17,7 @@ export function InkPicture({
   className = "",
   framed = false,
 }: {
-  level: Level;
+  level: Puzzle;
   mode?: "full" | "mystery";
   className?: string;
   /** Adds a margin so outlines are never clipped (thumbnails). */

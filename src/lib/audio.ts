@@ -120,14 +120,27 @@ export const sfx = {
     tone({ freq: 207, glideTo: 116, type: "square", dur: 0.28, vol: 0.04 });
     noise(0, 0.12, 0.08, 400);
   },
-  line() {
-    [79, 84, 88].forEach((m, i) => tone({ freq: midiToHz(m), type: "sine", start: i * 0.05, dur: 0.5, vol: 0.08 }));
+  /**
+   * Finished lines are musical: each row and column has its own note on a
+   * pentatonic scale (rows low, columns high), so a solve plays a little song.
+   */
+  line(lines: readonly { axis: "row" | "col"; index: number }[] = []) {
+    if (!lines.length) {
+      [79, 84, 88].forEach((m, i) => tone({ freq: midiToHz(m), type: "sine", start: i * 0.05, dur: 0.5, vol: 0.08 }));
+      return;
+    }
+    lines.slice(0, 4).forEach((l, i) => {
+      const m = (l.axis === "row" ? 72 : 79) + PENTA[l.index % 7]!;
+      tone({ freq: midiToHz(m), type: "triangle", start: i * 0.08, dur: 0.7, vol: 0.1 });
+      tone({ freq: midiToHz(m + 12), type: "sine", start: i * 0.08 + 0.02, dur: 0.5, vol: 0.035 });
+    });
   },
   hint() {
     [84, 88, 91, 96, 100].forEach((m, i) => tone({ freq: midiToHz(m), type: "sine", start: i * 0.045, dur: 0.6, vol: 0.06 }));
   },
-  win() {
-    const melody = [72, 76, 79, 84, 79, 84, 88, 91];
+  /** The fanfare; `tune` (MIDI notes from `puzzleTune`) makes every puzzle's ending its own. */
+  win(tune?: readonly number[]) {
+    const melody = tune?.length ? tune : [72, 76, 79, 84, 79, 84, 88, 91];
     melody.forEach((m, i) => tone({ freq: midiToHz(m), type: "triangle", start: i * 0.09, dur: 0.55, vol: 0.12 }));
     [60, 67, 72, 76].forEach((m) => tone({ freq: midiToHz(m), type: "sine", start: 0.72, dur: 2.2, vol: 0.07, attack: 0.08 }));
     [96, 100, 103, 108].forEach((m, i) => tone({ freq: midiToHz(m), type: "sine", start: 0.9 + i * 0.07, dur: 0.9, vol: 0.03 }));
@@ -145,7 +158,42 @@ export const sfx = {
   whoosh() {
     noise(0, 0.35, 0.05, 900);
   },
+  /** A familiar's little voice: a couple of quick glides around its own pitch. */
+  chirp(pitch: number, mood: "happy" | "sad" | "hello" = "happy") {
+    const shape = mood === "sad" ? [0, -3, -5] : mood === "hello" ? [0, 4] : [0, 4, 7];
+    shape.forEach((step, i) => {
+      const f = midiToHz(pitch + 12 + step);
+      tone({ freq: f, glideTo: f * (mood === "sad" ? 0.92 : 1.12), type: "sine", start: i * 0.075, dur: 0.11, vol: 0.09, attack: 0.01 });
+      tone({ freq: f * 2, type: "sine", start: i * 0.075, dur: 0.07, vol: 0.02, wet: false });
+    });
+  },
+  /** A soft rumbling purr for a well-petted familiar. */
+  purr() {
+    for (let i = 0; i < 12; i++) noise(i * 0.055, 0.05, 0.05 * Math.sin((i / 11) * Math.PI) + 0.01, 160);
+  },
+  /** Paper rustle (letters). */
+  rustle() {
+    noise(0, 0.12, 0.05, 3200);
+    noise(0.1, 0.16, 0.04, 2400);
+  },
+  /** A sticker peeled and pressed down. */
+  sticker() {
+    noise(0, 0.06, 0.06, 1800);
+    [88, 93].forEach((m, i) => tone({ freq: midiToHz(m), type: "triangle", start: 0.06 + i * 0.07, dur: 0.3, vol: 0.08 }));
+  },
 };
+
+/**
+ * A short melody that belongs to one picture: eight rows, sampled evenly,
+ * each played as the note its number of inked cells lands on.
+ */
+export function puzzleTune(solution: readonly (readonly boolean[])[]): number[] {
+  const rows = solution.length;
+  return Array.from({ length: 8 }, (_, i) => {
+    const filled = solution[Math.floor((i * rows) / 8)]?.filter(Boolean).length ?? 0;
+    return 72 + PENTA[filled % 8]!;
+  });
+}
 
 export type SfxName = keyof typeof sfx;
 

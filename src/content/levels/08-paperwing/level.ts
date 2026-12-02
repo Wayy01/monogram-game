@@ -9,6 +9,11 @@ export default defineLevel({
   difficulty: 4,
   intro: "A folded crane flaps once, testing the wind.",
   lore: "Fold a thousand paper cranes and one of them wakes up. Paperwings carry wishes over the mountains and never once read them, no matter how badly they want to.",
+  tale: [
+    "A girl in the valley folded nine hundred and ninety-nine paper cranes for her grandfather, who was ill. She folded the thousandth with her eyes half closed because she was so tired. It came out a little crooked, and that was the one that woke up.",
+    "Paperwings carry wishes over the mountains to wherever wishes go, and they never read them. This one wanted to read her wish so badly, for so long, that its wings went soft at the creases from almost unfolding.",
+    "It didn't read it. It carried the wish all the way. Her grandfather was well again by spring, and if you ask Paperwing whether that was the wish, it folds itself very small and refuses to answer, which is the closest thing to yes a crane can say.",
+  ],
   // 20×20
   art: [
     "....................",

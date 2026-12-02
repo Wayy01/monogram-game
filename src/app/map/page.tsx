@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 
+import { DailyCard } from "@/components/daily-card";
+import { MailCard } from "@/components/letters";
 import { WorldMap } from "@/components/map/world-map";
 import { PageTransition } from "@/components/page-transition";
 import { SettingsButton } from "@/components/settings-button";
 import { IconLink } from "@/components/ui/button";
 import { BackIcon, BookIcon, StarGem } from "@/components/ui/icons";
 import { LEVELS } from "@/content/registry";
+import { dailySummary } from "@/lib/daily-summary";
 import { loadProgress } from "@/lib/progress";
 
 export const metadata: Metadata = { title: "World Map" };
@@ -42,7 +45,11 @@ export default async function MapPage() {
           )}
         </header>
 
-        <main className="relative pt-10">
+        <main className="relative pt-6">
+          <div className="mx-auto mb-10 flex max-w-[470px] flex-col gap-4 px-3">
+            <DailyCard daily={dailySummary(progress)} />
+            <MailCard awakened={LEVELS.filter((l) => progress[l.id]?.completed).map((l) => l.id)} />
+          </div>
           <WorldMap progress={progress} />
         </main>
       </div>

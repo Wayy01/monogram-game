@@ -3,7 +3,7 @@
 import { memo, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { useStore } from "zustand";
 
-import type { Level } from "@/content/registry";
+import type { Puzzle } from "@/content/registry";
 import { clueState } from "@/game/engine";
 import type { GameStoreApi } from "@/game/store";
 import { Cell as C, type StrokeMode, type Tool } from "@/game/types";
@@ -22,7 +22,7 @@ export const MAX_CELL = 44;
 export const ZOOM_CELL = 30;
 
 /** Largest cell size that fits the whole board (clues included) into the box. */
-export function fitCellSize(level: Level, box: { width: number; height: number }) {
+export function fitCellSize(level: Puzzle, box: { width: number; height: number }) {
   const rowUnits = Math.max(...level.clues.rows.map(clueUnits));
   const colUnits = Math.max(...level.clues.cols.map((c) => Math.max(1, c.length) * 0.68 + 0.25));
   // board padding ≈ 0.6 cell + ~30px; border/shadow ≈ 12px
@@ -135,7 +135,7 @@ export function Board({
   onCellChange,
   onAnnounce,
 }: {
-  level: Level;
+  level: Puzzle;
   store: GameStoreApi;
   cell: number;
   zoomed: boolean;
@@ -455,7 +455,7 @@ export function Board({
         className="grid-cells"
         role="application"
         aria-roledescription="nonogram board"
-        aria-label={`${w} by ${h} puzzle. Arrow keys move, Space uses the current tool, F fills, X marks, H hint, T switches tool, Ctrl+Z undo.`}
+        aria-label={`${w} by ${h} puzzle. Arrow keys move, Space uses the current tool, F fills, X marks, H hint, T switches tool, Ctrl+Z undo, Shift+R restarts.`}
         tabIndex={0}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}

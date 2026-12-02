@@ -10,10 +10,13 @@
 
 import { seeded } from "@/lib/format";
 
-export const INK = "#161412";
-export const PAPER = "#f7f3ea";
-export const RED = "#d23a2f";
-export const GRAPHITE = "#8b857a";
+// CSS variables (with the classic values as fallback), so the Studio's
+// paper themes and accent inks recolour the art too. The fallback keeps
+// static renders (level previews, postcards) correct.
+export const INK = "var(--color-ink, #161412)";
+export const PAPER = "var(--color-paper, #f7f3ea)";
+export const RED = "var(--color-red, #d23a2f)";
+export const GRAPHITE = "var(--color-graphite, #8b857a)";
 
 type U = (name: string) => string;
 

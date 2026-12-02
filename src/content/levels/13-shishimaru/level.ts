@@ -9,6 +9,11 @@ export default defineLevel({
   difficulty: 4,
   intro: "Stone curls rustle like leaves in the dark.",
   lore: "Every shrine has two guardians, one with its mouth open and one with it closed. Shishimaru is the loud one, and it has never once let a bad dream up the steps.",
+  tale: [
+    "Every shrine is guarded by two stone lions, one with its mouth open and one with its mouth closed. The quiet one breathes in and the loud one breathes out, and between them they hold the whole world, from the first sound to the last.",
+    "Shishimaru is the loud one. It roars at bad dreams climbing the hundred steps, roars at storms, and once roared at a moth by mistake and apologised for an hour. Its partner on the other side of the gate has not said a single word in six hundred years.",
+    "People think the two of them don't get along. They're wrong. Every night after the shrine closes, Shishimaru tells the quiet lion everything that happened that day, loudly and in great detail, and the quiet lion listens to every word. That is what a good partner does.",
+  ],
   // 25×25
   art: [
     "............t............",

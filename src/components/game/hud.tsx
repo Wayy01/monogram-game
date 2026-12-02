@@ -12,13 +12,15 @@ import { HeartGem } from "../ui/icons";
 export function Hearts({ store }: { store: GameStoreApi }) {
   const left = useStore(store, (s) => s.heartsLeft);
   const max = useStore(store, (s) => s.spec.hearts);
+  // A charm can add a fourth heart; shrink them a little so the header still fits.
+  const size = max > 3 ? 22 : 28;
   return (
     <div className="flex items-center gap-0.5" role="img" aria-label={`${left} of ${max} hearts left`}>
       {Array.from({ length: max }, (_, i) => {
         const alive = i < left;
         return (
-          <div key={i} className="relative size-7">
-            <HeartGem size={28} broken className="absolute inset-0" />
+          <div key={i} className="relative" style={{ width: size, height: size }}>
+            <HeartGem size={size} broken className="absolute inset-0" />
             <AnimatePresence initial={false}>
               {alive && (
                 <motion.div
@@ -29,7 +31,7 @@ export function Hearts({ store }: { store: GameStoreApi }) {
                   exit={{ scale: [1, 1.6, 0], rotate: [0, -14, 24], opacity: [1, 1, 0] }}
                   transition={{ duration: 0.45, ease: "easeOut" }}
                 >
-                  <HeartGem size={28} />
+                  <HeartGem size={size} />
                 </motion.div>
               )}
             </AnimatePresence>
@@ -53,7 +55,7 @@ export function Timer({ store }: { store: GameStoreApi }) {
  * Inked cells vs. cells in the picture. In classic mode this never reveals
  * correctness — the total is just the sum of the clues.
  */
-export function InkCount({ store }: { store: GameStoreApi }) {
+export function InkCount({ store, compact = false }: { store: GameStoreApi; compact?: boolean }) {
   // A string keeps the selector result stable between renders.
   const counts = useStore(store, (s) => {
     let f = 0;
@@ -78,7 +80,8 @@ export function InkCount({ store }: { store: GameStoreApi }) {
       >
         <div className="h-full bg-ink transition-[width] duration-300 ease-(--ease-out-expo)" style={{ width: `${ratio * 100}%` }} />
       </div>
-      <span className="shrink-0 font-display text-[11px] tabular-nums text-ink-3">
+      {/* `compact`: narrow phones keep just the bar (it still reports the count to screen readers). */}
+      <span className={`shrink-0 font-display text-[11px] tabular-nums text-ink-3 ${compact ? "max-[479px]:hidden" : ""}`}>
         {filled}/{total}
       </span>
     </div>

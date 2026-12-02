@@ -1,8 +1,11 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
+import type { AccessoryId } from "@/content/bonds";
+import { DEFAULT_LOOK, type AccentId, type PaperId, type StampId } from "@/content/studio";
 import type { GameMode } from "@/game/types";
 
 /** Per-device preferences, kept in localStorage. */
@@ -20,6 +23,18 @@ export interface Settings {
   counter: boolean;
   /** Seen the how-to-play sheet. */
   tutorialSeen: boolean;
+  /** A familiar keeps you company under the board. */
+  companionOn: boolean;
+  /** Chosen companion (a familiar id), or null to pick the newest awake familiar. */
+  companion: string | null;
+  /** Studio look: filled-cell stamp, paper and accent ink. */
+  stamp: StampId;
+  paper: PaperId;
+  accent: AccentId;
+  /** Accessory each familiar wears (chosen in the Grimoire). */
+  accessories: Record<string, AccessoryId>;
+  /** Letters from familiars: when you last visited, the one waiting, and the ones read. */
+  mail: { lastVisit: number; pending: string | null; received: string[] };
 }
 
 interface SettingsStore extends Settings {
@@ -51,6 +66,11 @@ export const DEFAULT_SETTINGS: Settings = {
   guides: true,
   counter: true,
   tutorialSeen: false,
+  companionOn: true,
+  companion: null,
+  ...DEFAULT_LOOK,
+  accessories: {},
+  mail: { lastVisit: 0, pending: null, received: [] },
 };
 
 export const useSettings = create<SettingsStore>()(
@@ -61,21 +81,25 @@ export const useSettings = create<SettingsStore>()(
     }),
     {
       name: "glimmergrid-settings",
-      version: 2,
+      version: 3,
       // Rehydrated after mount (see AudioManager) so SSR markup matches the first client render.
       skipHydration: true,
       storage: safeStorage,
       migrate: (persisted) => ({ ...DEFAULT_SETTINGS, ...(persisted as Partial<Settings>) }),
-      partialize: ({ mode, autoCross, sound, music, haptics, guides, counter, tutorialSeen }) => ({
-        mode,
-        autoCross,
-        sound,
-        music,
-        haptics,
-        guides,
-        counter,
-        tutorialSeen,
-      }),
+      partialize: (state) => Object.fromEntries(Object.entries(state).filter(([k]) => k !== "set")) as unknown as Settings,
     },
   ),
 );
+
+/**
+ * True once the saved settings have loaded from storage (they load after the
+ * first render so server and client markup match). Anything that reads
+ * per-device state to make a decision (letters, the Studio) waits for this.
+ */
+export function useSettingsHydrated(): boolean {
+  return useSyncExternalStore(
+    (onChange) => useSettings.persist.onFinishHydration(onChange),
+    () => useSettings.persist.hasHydrated(),
+    () => false,
+  );
+}

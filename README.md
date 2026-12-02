@@ -8,8 +8,14 @@ An original nonogram (picross) game for the web, drawn in an ink manga style: bl
 - **Classic mode** for experienced solvers: nothing is checked, undo/redo, impossible lines turn red. **Guided mode** checks every move and uses hearts
 - Drag-to-paint with axis lock and a live run counter, mark tool, auto-cross, per-clue progress, pinch/ctrl-wheel zoom with sticky clues
 - Solved pictures are re-inked as smooth brush drawings, and the familiar inks itself in on the victory screen
-- World map drawn as manga pages, Grimoire collection, stars, best times
-- Progress saved to Postgres with anonymous cookie-based players and resumable boards
+- **Daily Inkblot**: one generated, uniquely solvable Rorschach-style blot per day, the same for everyone, with a leaderboard rank and a streak
+- **Manga-page finales**: each chapter ends in a manga page split into panel puzzles; solve them all to reveal the page
+- **Familiar charms**: take an awakened familiar into a puzzle for a perk (an inked row, an extra heart…). Charmed clears earn a seal instead of stars
+- **Tales**: every familiar has a short story in the Grimoire, unlocked by a 3-star clear
+- **Cosy bits**: a companion familiar that cheers you on, petting and affection hearts (which unlock accessories), letters from your familiars, map chatter, a sticker book, shareable postcards, musical line completions and "did you know?" facts
+- **Studio**: unlockable cell stamps (paw prints, sakura, hanko…), paper themes (kraft, newsprint, night ink) and accent inks
+- World map drawn as manga pages, Grimoire collection, stars, best times, instant restart (undoable in classic mode)
+- Progress saved to Postgres with anonymous cookie-based players, resumable boards, and a **recovery code** to bring progress to another device
 - Synthesised sound (Web Audio, no files), haptics, full keyboard play, reduced-motion support
 
 ## Getting started
@@ -17,7 +23,7 @@ An original nonogram (picross) game for the web, drawn in an ink manga style: bl
 ```bash
 cp .env.example .env.local      # then set DATABASE_URL
 npm install
-npm run db:migrate              # creates the players + level_progress tables
+npm run db:migrate              # creates / updates the players + level_progress tables
 npm run dev                     # http://localhost:3000
 ```
 
@@ -37,7 +43,7 @@ The whole workflow, art rules and house style are in [docs/ADDING_LEVELS.md](doc
 | | |
 | --- | --- |
 | `npm run dev` / `build` / `start` | Next.js |
-| `npm test` | Vitest: engine, solver, and every level's validity |
+| `npm test` | Vitest: engine, solver, charms, the inkblot generator, and every level's and panel's validity |
 | `npm run typecheck` / `lint` | TypeScript / ESLint |
 | `npm run levels:*` | `new`, `check`, `fix`, `preview` |
 | `npm run db:generate` / `db:migrate` / `db:studio` | Drizzle migrations |

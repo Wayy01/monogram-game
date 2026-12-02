@@ -9,6 +9,11 @@ export default defineLevel({
   difficulty: 5,
   intro: "The page is dark, and something in it is writing back.",
   lore: "Every drawing begins with a drop of ink, and Sumi was the very first. It has eight arms, which it insists is the correct number of brushes.",
+  tale: [
+    "Before the first picture there was a blank page, and on the blank page there was a single drop of ink that hadn't decided what to be. It thought for a long time about mountains and foxes and lanterns and moths. In the end it decided to be all of them, eventually, and to be an octopus in the meantime.",
+    "Sumi has eight arms because, it says, eight is the correct number of brushes. Every familiar you have met began as one of its doodles in the margin of the world. It is proud of all of them, even Crowmask, who keeps correcting its spelling.",
+    "It is still drawing. Somewhere in the abyss there is a page it hasn't shown anyone yet.",
+  ],
   // 25×25
   art: [
     "...........###...........",

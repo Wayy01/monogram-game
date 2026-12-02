@@ -9,6 +9,11 @@ export default defineLevel({
   difficulty: 4,
   intro: "A paper lantern sticks its tongue out at you.",
   lore: "Lanterns left burning for a hundred years grow an eye and a sense of humour. Lampwick lights the shrine steps for anyone who can tell it a joke it hasn’t heard.",
+  tale: [
+    "The shrine had a lantern the monks forgot to blow out. It burned for a year, then ten, then a hundred, and on its hundredth birthday it opened one eye, looked at the monk sweeping the steps, and stuck its tongue out at him.",
+    "The monk laughed so hard he sat down on his broom. Lampwick decided right then that laughter was the best fuel there was, better than oil, better than wax, and it has been collecting jokes ever since.",
+    "It will light your way up the steps for a joke it hasn't heard. This is harder than it sounds, because it has heard most of them. A pun gets you halfway. A good story about a duck gets you to the top.",
+  ],
   // 20×20
   art: [
     ".........##.........",

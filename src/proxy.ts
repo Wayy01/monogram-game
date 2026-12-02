@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { isValidPlayerId, PLAYER_COOKIE } from "@/lib/player";
+import { isHttps, isValidPlayerId, PLAYER_COOKIE, playerCookieOptions } from "@/lib/player";
 
 /**
  * Gives every visitor an anonymous player id (httpOnly cookie) so progress
@@ -13,17 +13,7 @@ export function proxy(request: NextRequest) {
   const id = crypto.randomUUID();
   request.cookies.set(PLAYER_COOKIE, id);
   const response = NextResponse.next({ request: { headers: request.headers } });
-  // Behind a TLS-terminating proxy (tailscale serve, nginx…) the original
-  // scheme arrives in x-forwarded-proto. Only mark the cookie Secure when the
-  // browser really is on HTTPS, otherwise plain-HTTP deployments lose it.
-  const proto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() ?? request.nextUrl.protocol.replace(":", "");
-  response.cookies.set(PLAYER_COOKIE, id, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: proto === "https",
-    path: "/",
-    maxAge: 60 * 60 * 24 * 400,
-  });
+  response.cookies.set(PLAYER_COOKIE, id, playerCookieOptions(isHttps(request.headers.get("x-forwarded-proto"), request.nextUrl.protocol)));
   return response;
 }
 

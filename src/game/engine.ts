@@ -22,6 +22,8 @@ export interface GameSnapshot {
   mistakes: number;
   hintsUsed: number;
   elapsedMs: number;
+  /** Id of the familiar charm in play (opaque to the engine), or null. */
+  charm: string | null;
 }
 
 export interface SavedGame {
@@ -33,9 +35,13 @@ export interface SavedGame {
   mistakes: number;
   hintsUsed: number;
   elapsedMs: number;
+  /** Familiar charm id, when one was used. */
+  charm?: string;
 }
 
-export function newSnapshot(spec: PuzzleSpec, mode: GameMode): GameSnapshot {
+const CHARM_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+export function newSnapshot(spec: PuzzleSpec, mode: GameMode, charm: string | null = null): GameSnapshot {
   return {
     mode,
     cells: new Array<CellValue>(spec.width * spec.height).fill(Cell.EMPTY),
@@ -43,6 +49,7 @@ export function newSnapshot(spec: PuzzleSpec, mode: GameMode): GameSnapshot {
     mistakes: 0,
     hintsUsed: 0,
     elapsedMs: 0,
+    charm,
   };
 }
 
@@ -55,6 +62,7 @@ export function encodeSnapshot(s: GameSnapshot): SavedGame {
     mistakes: s.mistakes,
     hintsUsed: s.hintsUsed,
     elapsedMs: Math.round(s.elapsedMs),
+    ...(s.charm ? { charm: s.charm } : {}),
   };
 }
 
@@ -85,6 +93,7 @@ export function decodeSnapshot(spec: PuzzleSpec, saved: unknown): GameSnapshot |
     mistakes: clamp(s.mistakes, 999),
     hintsUsed: clamp(s.hintsUsed, 999),
     elapsedMs: clamp(s.elapsedMs, 1000 * 60 * 60 * 24),
+    charm: typeof s.charm === "string" && s.charm.length <= 64 && CHARM_ID.test(s.charm) ? s.charm : null,
   };
 }
 

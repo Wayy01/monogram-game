@@ -9,6 +9,11 @@ export default defineLevel({
   difficulty: 5,
   intro: "Ash rises from the abyss and refuses to fall.",
   lore: "When a drawing burns, Cinderplume gathers the ash and redraws it from memory, slightly improved. Artists hate this. Artists also secretly hope for it.",
+  tale: [
+    "When a drawing burns, it doesn't quite disappear. The ash remembers. Cinderplume gathers it up, feather by feather, and redraws the picture from memory, just a little better than it was.",
+    "The artists of the old days hated this. They would burn a sketch in a rage and find it on their desk the next morning, finished, with the hands drawn properly. Some threw it back in the fire out of pride. Cinderplume simply drew it again, with even better hands.",
+    "These days, artists leave their failed drawings by the stove on purpose and pretend they didn't. Cinderplume pretends not to notice. Everybody wins.",
+  ],
   // 30×30
   art: [
     "............r...r.............",

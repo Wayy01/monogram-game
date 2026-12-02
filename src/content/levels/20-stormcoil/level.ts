@@ -9,6 +9,11 @@ export default defineLevel({
   difficulty: 5,
   intro: "The abyss coils. A pearl glints in the deep.",
   lore: "Stormcoil was once an Inkkoi that swam all the way upstream. Now it guards the inkwell every picture is drawn from, and chases its pearl only when nobody is watching.",
+  tale: [
+    "Once there was a koi who swam up the ink falls and didn't turn back. It swam past the point where the others gave up, past the point where it had always given up before, past the point where it forgot why it was swimming. At the top, where every picture begins, it became a dragon.",
+    "Now Stormcoil guards the inkwell. Every line ever drawn came from there and every line yet to be drawn waits there, so it takes the job very seriously. It coils around the well in storms and growls at the dark.",
+    "But when nobody is watching, it chases its pearl in circles, like a koi chasing a crumb. The fish in the pond below still tell stories about it, and every one of them is very nearly a dragon.",
+  ],
   // 30×30
   art: [
     "..............................",

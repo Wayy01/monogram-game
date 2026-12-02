@@ -56,6 +56,11 @@ export interface LevelDefinition {
   /** 2–4 sentences of lore revealed in the Grimoire once awakened. */
   lore: string;
   /**
+   * The familiar's tale: a short story (2–4 paragraphs, ~120–200 words) that
+   * unlocks in the Grimoire once the puzzle is cleared with 3 stars and no charm.
+   */
+  tale: readonly string[];
+  /**
    * The puzzle picture. One string per row, one character per cell.
    * `.` is a blank cell; any other character is filled and drawn using
    * `palette`. All rows must be the same length.
@@ -82,4 +87,41 @@ export interface ChapterDefinition {
   subtitle: string;
   /** Map scenery theme (props and backdrop). See `src/components/map/scenery.tsx`. */
   scenery: Scenery;
+}
+
+/**
+ * One panel of a manga page: its own small puzzle, plus the words printed on
+ * it once it is solved. Panels in a tier share a height, so their widths
+ * follow the art's aspect ratio.
+ */
+export interface PanelDefinition {
+  /** Same rules as level art: one string per row, `.` is blank. */
+  art: readonly string[];
+  palette: Readonly<Record<string, InkToken | (string & {})>>;
+  difficulty: Difficulty;
+  /** Narration box (top-left of the panel). */
+  caption?: string;
+  /** Speech bubble (bottom-right of the panel). */
+  speech?: string;
+  /** Big sound-effect lettering across the panel. */
+  sfx?: string;
+  hints?: number;
+  hearts?: number;
+}
+
+/**
+ * A chapter finale: a whole manga page split into panel puzzles. It unlocks
+ * once every level in its chapter is awake; solving every panel reveals the
+ * page. See `src/content/pages/index.ts`.
+ */
+export interface MangaPageDefinition {
+  /** Stable slug (database key prefix). Never change it once shipped. */
+  id: string;
+  /** Chapter id this page closes. */
+  chapter: string;
+  title: string;
+  /** One sentence on the locked/intro view. */
+  intro: string;
+  /** Rows of panels, top to bottom; each tier is read left to right. */
+  tiers: readonly (readonly PanelDefinition[])[];
 }

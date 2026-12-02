@@ -1,16 +1,18 @@
+import { DailyCard } from "@/components/daily-card";
 import { Wordmark } from "@/components/logo";
 import { PageTransition } from "@/components/page-transition";
 import { TitleScene } from "@/components/scenery/title-scene";
 import { SettingsButton } from "@/components/settings-button";
 import { ButtonLink } from "@/components/ui/button";
-import { BookIcon, PlayIcon } from "@/components/ui/icons";
+import { BookIcon, BrushIcon, PlayIcon } from "@/components/ui/icons";
 import { LEVELS } from "@/content/registry";
+import { dailySummary } from "@/lib/daily-summary";
 import { loadProgress } from "@/lib/progress";
 
 export default async function TitlePage() {
   const { progress } = await loadProgress();
   const awakened = LEVELS.filter((l) => progress[l.id]?.completed).length;
-  const started = Object.keys(progress).length > 0;
+  const started = LEVELS.some((l) => progress[l.id]);
 
   return (
     <PageTransition>
@@ -33,9 +35,15 @@ export default async function TitlePage() {
             <ButtonLink href="/map" transitionTypes={["nav-forward"]} variant="red" size="lg" className="w-full">
               <PlayIcon size={18} /> {started ? "Continue" : "Begin"}
             </ButtonLink>
-            <ButtonLink href="/grimoire" transitionTypes={["nav-forward"]} variant="paper" size="lg" className="w-full">
-              <BookIcon size={20} /> Grimoire
-            </ButtonLink>
+            <div className="grid grid-cols-2 gap-3">
+              <ButtonLink href="/grimoire" transitionTypes={["nav-forward"]} variant="paper" size="lg" className="w-full px-3!">
+                <BookIcon size={20} /> Grimoire
+              </ButtonLink>
+              <ButtonLink href="/studio" transitionTypes={["nav-forward"]} variant="paper" size="lg" className="w-full px-3!">
+                <BrushIcon size={20} /> Studio
+              </ButtonLink>
+            </div>
+            <DailyCard daily={dailySummary(progress)} className="mt-1" />
           </nav>
 
           <div className="mt-7 flex animate-[rise_0.8s_var(--ease-out-expo)_0.36s_both] flex-col items-center gap-2 bg-paper/80 px-3 py-1.5">

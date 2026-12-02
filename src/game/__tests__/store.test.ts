@@ -91,6 +91,50 @@ describe("classic mode", () => {
     expect(store.getState().canUndo).toBe(false);
   });
 
+  it("quick reset wipes the board, timer and hints; one undo brings it all back", () => {
+    const store = createGameStore(PLUS, "classic", null, { autoCross: false });
+    store.getState().start();
+    store.getState().paintCells([0, 1], FILL);
+    store.getState().requestHint();
+    store.getState().tick(5000);
+    const before = store.getState();
+
+    store.getState().quickReset();
+    let s = store.getState();
+    expect(s.cells.every((v) => v === Cell.EMPTY)).toBe(true);
+    expect(s.hintsUsed).toBe(0);
+    expect(s.elapsedMs).toBe(0);
+    expect(s.canUndo).toBe(true);
+
+    store.getState().undo();
+    s = store.getState();
+    expect(s.cells).toEqual(before.cells);
+    expect(s.hintsUsed).toBe(before.hintsUsed);
+    expect(s.elapsedMs).toBe(before.elapsedMs);
+    // The stroke history from before the reset comes back too.
+    expect(s.canUndo).toBe(true);
+    store.getState().undo();
+    expect(store.getState().cells).not.toEqual(before.cells);
+  });
+
+  it("a quick reset can't be undone once the board changes again", () => {
+    const store = createGameStore(PLUS, "classic", null, { autoCross: false });
+    store.getState().start();
+    store.getState().paintCells([0], FILL);
+    store.getState().quickReset();
+    store.getState().paintCells([4], FILL);
+    store.getState().undo();
+    expect(store.getState().cells.every((v) => v === Cell.EMPTY)).toBe(true);
+    expect(store.getState().canUndo).toBe(false);
+  });
+
+  it("quick reset on an untouched board leaves nothing to undo", () => {
+    const store = createGameStore(PLUS, "classic");
+    store.getState().start();
+    store.getState().quickReset();
+    expect(store.getState().canUndo).toBe(false);
+  });
+
   it("hints first erase wrong marks", () => {
     const store = createGameStore(PLUS, "classic", null, { autoCross: false });
     store.getState().paintCells([0], FILL);

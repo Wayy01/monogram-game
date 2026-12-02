@@ -1,15 +1,16 @@
 "use client";
 
 import { AnimatePresence } from "motion/react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
 
 import { completeLevelAction, saveGameAction } from "@/app/actions";
-import { getLevel, getNextLevel, levelNo } from "@/content/registry";
-import { decodeSnapshot, encodeSnapshot } from "@/game/engine";
+import { withCharm } from "@/content/charms";
+import { getLevel, LEVELS, type Level, type Panel } from "@/content/registry";
+import { decodeSnapshot, encodeSnapshot, type GameSnapshot } from "@/game/engine";
 import { createGameStore } from "@/game/store";
 import type { GameMode } from "@/game/types";
-import { play } from "@/lib/audio";
+import { play, puzzleTune } from "@/lib/audio";
 import { haptic } from "@/lib/haptics";
 import type { CompletionResult, LevelProgress } from "@/lib/progress-types";
 import { useSettings } from "@/lib/settings";
@@ -17,31 +18,75 @@ import { useSettings } from "@/lib/settings";
 import { preloadFamiliar } from "../familiar/familiar-art";
 import { HowToPlay } from "../how-to-play";
 import { SettingsButton } from "../settings-button";
-import { Button, IconLink } from "../ui/button";
+import { Button, IconButton, IconLink } from "../ui/button";
 import { Dialog } from "../ui/dialog";
-import { BackIcon, DifficultyMarks } from "../ui/icons";
+import { BackIcon, DifficultyMarks, RetryIcon } from "../ui/icons";
 import { Board, fitCellSize, MAX_CELL, ZOOM_CELL } from "./board";
+import { Companion, pickCompanion } from "./companion";
 import { Hearts, InkCount, Timer } from "./hud";
 import { DefeatCard, IntroCard, VictoryCard } from "./overlays";
+import { allowsCharms, backHref, playLabel, playTitle, resolvePlay, type PlayTarget, type ResolvedPlay } from "./play-target";
 import { Toolbar } from "./toolbar";
 
 const SAVE_DEBOUNCE_MS = 800;
 
-export function GameScreen({ levelId, progress }: { levelId: string; progress: LevelProgress | null }) {
-  const level = getLevel(levelId)!;
-  const nextLevel = getNextLevel(levelId);
+/** An awakened familiar usable as a charm on this puzzle, or null. */
+function charmFamiliar(play: ResolvedPlay, id: string | null | undefined): Level | null {
+  if (!id || !allowsCharms(play)) return null;
+  return getLevel(id) ?? null;
+}
+
+function makeStore(play: ResolvedPlay, mode: GameMode, charmId: string | null, saved: GameSnapshot | null, autoCross: boolean) {
+  const familiar = charmFamiliar(play, charmId);
+  const effect = familiar?.charm.effect ?? null;
+  return createGameStore(withCharm(play.puzzle, effect), mode, saved, {
+    autoCross,
+    charm: familiar && effect ? { id: familiar.id, effect } : null,
+  });
+}
+
+export function GameScreen({
+  target,
+  progress,
+  awakened = [],
+  solvedPanels = [],
+}: {
+  target: PlayTarget;
+  progress: LevelProgress | null;
+  /** Ids of awakened familiars (offered as charms). */
+  awakened?: string[];
+  /** Panels only: ids of the page's panels already solved. */
+  solvedPanels?: string[];
+}) {
+  // Stable per puzzle (see resolvePlay), so a server refresh doesn't restart the effects below.
+  const p = resolvePlay(target);
+  const puzzle = p.puzzle;
   const preferredMode = useSettings((s) => s.mode);
   const autoCross = useSettings((s) => s.autoCross);
   const tutorialSeen = useSettings((s) => s.tutorialSeen);
+  const companionOn = useSettings((s) => s.companionOn);
+  const chosenCompanion = useSettings((s) => s.companion);
   const setSetting = useSettings((s) => s.set);
 
-  const [store] = useState(() => {
-    const saved = progress?.savedGame ? decodeSnapshot(level, progress.savedGame) : null;
-    return createGameStore(level, saved?.mode ?? "classic", saved);
+  const [store, setStore] = useState(() => {
+    const raw = progress?.savedGame ?? null;
+    const familiar = charmFamiliar(p, raw?.charm);
+    const saved = raw ? decodeSnapshot(withCharm(puzzle, familiar?.charm.effect ?? null), raw) : null;
+    return makeStore(p, saved?.mode ?? "classic", familiar?.id ?? null, saved, autoCross);
   });
+  /** Bumped whenever a new board replaces the store, so the board remounts cleanly. */
+  const [generation, setGeneration] = useState(0);
+  const swapStore = (next: typeof store) => {
+    setStore(next);
+    setGeneration((g) => g + 1);
+  };
   const status = useStore(store, (s) => s.status);
   const started = useStore(store, (s) => s.started);
   const mode = useStore(store, (s) => s.mode);
+  const charmId = useStore(store, (s) => s.charm);
+  const charm = charmFamiliar(p, charmId);
+  // The charm's familiar comes along in person; otherwise your chosen (or newest) friend.
+  const companion = companionOn ? (charm ?? pickCompanion(chosenCompanion, awakened, LEVELS)) : null;
 
   const stageRef = useRef<HTMLDivElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
@@ -53,23 +98,39 @@ export function GameScreen({ levelId, progress }: { levelId: string; progress: L
   const [final, setFinal] = useState({ timeMs: 0, mistakes: 0, hintsUsed: 0 });
   const [helpOpen, setHelpOpen] = useState(false);
   const [introMode, setIntroMode] = useState<GameMode | null>(null);
+  const [introCharm, setIntroCharm] = useState<string | null>(charmId);
+  const [solved, setSolved] = useState(() => new Set(solvedPanels));
+
+  const charmOptions = useMemo(
+    () => (allowsCharms(p) ? LEVELS.filter((l) => awakened.includes(l.id) && l.id !== puzzle.id) : []),
+    [p, awakened, puzzle.id],
+  );
 
   const cell = Math.max(fitCell, cellOverride ?? fitCell);
   const zoomed = cell > fitCell + 0.5;
-  const zoomable = fitCell > 0 && (fitCell < 26 || level.width >= 20);
+  const zoomable = fitCell > 0 && (fitCell < 26 || puzzle.width >= 20);
+
+  // Read by the win handler without restarting the event subscription below.
+  const companionRef = useRef<string | null>(null);
+  const companionId = companion?.id ?? null;
+  useEffect(() => {
+    companionRef.current = companionId;
+  }, [companionId]);
 
   /* Fit the board to the available stage. */
   useLayoutEffect(() => {
     const el = stageRef.current;
     if (!el) return;
-    const measure = () => setFitCell(fitCellSize(level, el.getBoundingClientRect()));
+    const measure = () => setFitCell(fitCellSize(puzzle, el.getBoundingClientRect()));
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [level]);
+  }, [puzzle]);
 
-  useEffect(() => preloadFamiliar(level.id), [level.id]);
+  useEffect(() => {
+    if (p.kind === "level") preloadFamiliar(p.level.id);
+  }, [p]);
   useEffect(() => store.getState().setAutoCross(autoCross), [store, autoCross]);
 
   /* Sound, haptics, board shake — and the victory sequence — from game events. */
@@ -82,14 +143,24 @@ export function GameScreen({ levelId, progress }: { levelId: string; progress: L
       setResult(null);
       setCellOverride(null);
       setFinal({ timeMs: s.elapsedMs, mistakes: s.mistakes, hintsUsed: s.hintsUsed });
-      completeLevelAction(level.id, { timeMs: s.elapsedMs, mistakes: s.mistakes, hintsUsed: s.hintsUsed, mode: s.mode })
+      if (p.kind === "panel") setSolved((prev) => new Set(prev).add(puzzle.id));
+      completeLevelAction(puzzle.id, {
+        timeMs: s.elapsedMs,
+        mistakes: s.mistakes,
+        hintsUsed: s.hintsUsed,
+        mode: s.mode,
+        charm: s.charm,
+        companion: companionRef.current,
+        localHour: new Date().getHours(),
+        heartsLeft: s.heartsLeft,
+      })
         .then((res) => {
           if (!cancelled && res.ok) setResult(res.data);
         })
         .catch(() => {});
       timers.push(
         setTimeout(() => {
-          play("win");
+          play("win", puzzleTune(puzzle.solution));
           haptic("win");
         }, 250),
       );
@@ -124,7 +195,7 @@ export function GameScreen({ levelId, progress }: { levelId: string; progress: L
           break;
         }
         case "lines":
-          play("line");
+          play("line", e.lines);
           haptic("line");
           break;
         case "hint":
@@ -147,7 +218,7 @@ export function GameScreen({ levelId, progress }: { levelId: string; progress: L
       timers.forEach(clearTimeout);
       unsubscribe();
     };
-  }, [store, level]);
+  }, [store, p, puzzle.id, puzzle.solution]);
 
   /* Timer: real elapsed time while visible and playing. */
   useEffect(() => {
@@ -167,7 +238,7 @@ export function GameScreen({ levelId, progress }: { levelId: string; progress: L
     const save = () => {
       const s = store.getState();
       if (s.status === "won") return; // completion is recorded separately
-      void saveGameAction(level.id, s.status === "lost" ? null : encodeSnapshot(s)).catch(() => {});
+      void saveGameAction(puzzle.id, s.status === "lost" ? null : encodeSnapshot(s)).catch(() => {});
     };
     const unsub = store.subscribe((s, prev) => {
       if (s.revision === prev.revision) return;
@@ -184,7 +255,17 @@ export function GameScreen({ levelId, progress }: { levelId: string; progress: L
       if (timer) clearTimeout(timer);
       document.removeEventListener("visibilitychange", onHide);
     };
-  }, [store, level.id]);
+  }, [store, puzzle.id]);
+
+  /* Instant restart, no confirmation: in classic mode an undo brings the board back. */
+  const quickReset = () => {
+    const st = store.getState();
+    if (st.status !== "playing" || !st.started) return;
+    st.quickReset();
+    play("whoosh");
+    haptic("tap");
+    setAnnounce(st.mode === "classic" ? "Puzzle reset. Undo to bring your board back." : "Puzzle reset.");
+  };
 
   const toggleZoom = () => {
     play("tap");
@@ -211,7 +292,9 @@ export function GameScreen({ levelId, progress }: { levelId: string; progress: L
         return;
       }
       if (e.metaKey || e.ctrlKey) return;
-      if (key === "h") st.requestHint();
+      // Shift+R, not R: R sits right next to F (fill) and T (switch tool), so a slip would wipe the board.
+      if (key === "r" && e.shiftKey) quickReset();
+      else if (key === "h") st.requestHint();
       else if (key === "t") {
         st.toggleTool();
         play("tap");
@@ -222,48 +305,69 @@ export function GameScreen({ levelId, progress }: { levelId: string; progress: L
   });
 
   const chosenMode = introMode ?? preferredMode;
+  // A guided-only charm (extra heart) does nothing in classic mode, so it isn't taken along.
+  const chosenCharm = (() => {
+    const f = charmOptions.find((c) => c.id === introCharm);
+    return f && !(f.charm.guidedOnly && chosenMode === "classic") ? f.id : null;
+  })();
 
   const begin = () => {
     const st = store.getState();
-    if (st.mode !== chosenMode) st.restart(chosenMode);
-    else st.start();
+    if (st.mode !== chosenMode || st.charm !== chosenCharm) {
+      // A different mode or charm means a different board: start a fresh one and save it straight away.
+      const next = makeStore(p, chosenMode, chosenCharm, null, autoCross);
+      next.getState().start();
+      swapStore(next);
+      void saveGameAction(puzzle.id, encodeSnapshot(next.getState())).catch(() => {});
+    } else st.start();
     setSetting("mode", chosenMode);
     play("whoosh");
-    if (level.number === 1 && !tutorialSeen) setHelpOpen(true);
+    if (p.kind === "level" && p.level.number === 1 && !tutorialSeen) setHelpOpen(true);
   };
 
+  /** Replay goes back to the intro, so mode and charm can be chosen again. */
   const replay = () => {
     setShowVictory(false);
     setResult(null);
-    store.getState().restart();
+    setIntroMode(mode);
+    setIntroCharm(charmId);
+    swapStore(makeStore(p, mode, charmId, null, autoCross));
   };
 
+  const nextPanel: Panel | undefined =
+    p.kind === "panel" ? (p.page.panels.find((x) => x.number > p.panel.number && !solved.has(x.id)) ?? p.page.panels.find((x) => !solved.has(x.id))) : undefined;
+
   const showIntro = !started && status === "playing";
+  const label = playLabel(p);
 
   return (
     <div className="relative flex h-dvh flex-col overflow-hidden">
       {/* Header */}
-      <header className="relative z-10 mx-auto flex w-full max-w-3xl items-center gap-2.5 px-3 pt-[max(10px,var(--safe-top))] sm:gap-3 sm:px-4">
-        <IconLink href="/map" transitionTypes={["nav-back"]} label="Back to map">
+      <header className="relative z-10 mx-auto flex w-full max-w-3xl items-center gap-2.5 px-3 pt-[max(10px,var(--safe-top))] max-[359px]:gap-1.5 sm:gap-3 sm:px-4">
+        <IconLink href={backHref(p)} transitionTypes={["nav-back"]} label={p.kind === "panel" ? "Back to the page" : "Back to map"} className="max-[359px]:size-9">
           <BackIcon size={22} />
         </IconLink>
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline gap-2">
             <h1 className="truncate font-display text-lg leading-tight">
-              {status === "won" ? <span className="font-brush text-2xl">{level.name}</span> : `No.${levelNo(level.number)}`}
+              {status === "won" ? <span className="font-brush text-2xl">{playTitle(p)}</span> : label}
             </h1>
-            <span className="shrink-0 font-display text-[11px] text-ink-3">
-              {level.width}×{level.height}
+            {/* Guided mode's hearts take the room, so the level number and timer keep priority on phones. */}
+            <span className={`shrink-0 font-display text-[11px] text-ink-3 ${mode === "guided" ? "max-[419px]:hidden" : ""}`}>
+              {puzzle.width}×{puzzle.height}
             </span>
-            <DifficultyMarks value={level.difficulty} size={8} className="shrink-0 max-[360px]:hidden" />
+            <DifficultyMarks value={puzzle.difficulty} size={8} className={`shrink-0 ${mode === "guided" ? "max-sm:hidden" : "max-[360px]:hidden"}`} />
           </div>
           <div className="mt-1 flex items-center gap-3">
-            <InkCount store={store} />
+            <InkCount store={store} compact={mode === "guided"} />
             <Timer store={store} />
           </div>
         </div>
         {mode === "guided" && <Hearts store={store} />}
-        <SettingsButton className="size-10!" onHelp={() => setHelpOpen(true)} />
+        <IconButton label="Restart level (Shift+R)" className="size-10! max-[359px]:size-9!" disabled={status !== "playing" || !started} onClick={quickReset}>
+          <RetryIcon size={20} />
+        </IconButton>
+        <SettingsButton className="size-10! max-[359px]:size-9!" onHelp={() => setHelpOpen(true)} />
       </header>
 
       {/* Board stage — becomes a scroller when zoomed */}
@@ -273,7 +377,8 @@ export function GameScreen({ levelId, progress }: { levelId: string; progress: L
       >
         {fitCell > 0 && (
           <Board
-            level={level}
+            key={generation}
+            level={puzzle}
             store={store}
             cell={cell}
             zoomed={zoomed}
@@ -287,7 +392,14 @@ export function GameScreen({ levelId, progress }: { levelId: string; progress: L
       </main>
 
       {/* Tools */}
-      <footer className="relative z-10 flex justify-center px-3 pb-[max(14px,var(--safe-bottom))] pt-1">
+      <footer className="relative z-10 flex flex-col items-center gap-1.5 px-3 pb-[max(14px,var(--safe-bottom))] pt-1">
+        {companion && <Companion key={`${generation}-${companion.id}`} familiar={companion} store={store} charmed={Boolean(charm)} />}
+        {charm && !companion && started && status === "playing" && (
+          <p className="flex items-center gap-1.5 font-display text-[11px] tracking-wide text-ink-3">
+            <span style={{ color: charm.elementStyle.accent }}>{charm.elementStyle.glyph}</span>
+            {charm.charm.name.toUpperCase()} · {charm.name}&apos;s charm
+          </p>
+        )}
         <Toolbar store={store} zoomable={zoomable} zoomed={zoomed} onToggleZoom={toggleZoom} />
       </footer>
 
@@ -296,18 +408,30 @@ export function GameScreen({ levelId, progress }: { levelId: string; progress: L
       </p>
 
       <AnimatePresence>
-        {showIntro && <IntroCard key="intro" level={level} mode={chosenMode} onMode={setIntroMode} onBegin={begin} />}
-        {status === "lost" && <DefeatCard key="defeat" level={level} onRetry={() => store.getState().restart()} />}
+        {showIntro && (
+          <IntroCard
+            key="intro"
+            play={p}
+            mode={chosenMode}
+            onMode={setIntroMode}
+            charms={charmOptions}
+            charm={introCharm}
+            onCharm={setIntroCharm}
+            onBegin={begin}
+          />
+        )}
+        {status === "lost" && <DefeatCard key="defeat" label={label} onRetry={() => store.getState().restart()} />}
         {status === "won" && showVictory && (
           <VictoryCard
             key="victory"
-            level={level}
+            play={p}
             mode={mode}
             timeMs={final.timeMs}
             mistakes={final.mistakes}
             hintsUsed={final.hintsUsed}
+            charm={charm}
             result={result}
-            nextLevel={nextLevel}
+            nextPanel={nextPanel}
             onReplay={replay}
           />
         )}

@@ -9,6 +9,11 @@ export default defineLevel({
   difficulty: 4,
   intro: "Something hops. Something hops again.",
   lore: "Umbrellas forgotten on rainy nights sometimes grow a leg and an eye and go looking for their owners. Hopbrella has been looking for ninety-nine years and no longer minds at all.",
+  tale: [
+    "Ninety-nine years ago, on a rainy night, a boy left an umbrella at the shrine gate and ran home through the downpour, laughing. The umbrella waited. It waited until it grew a leg, and then an eye, and then it went hopping off to find him.",
+    "It has been looking ever since. It has hopped through a thousand rainstorms and sheltered a thousand strangers, and it has stopped minding that none of them is the boy. Everyone who stands under it on a rainy night gets a little dry spot and a little company. That turns out to be enough.",
+    "Sometimes an old man stops under Hopbrella, out of breath, and laughs at the rain. It always opens a little wider for him. Just in case.",
+  ],
   // 25×25
   art: [
     "............#............",

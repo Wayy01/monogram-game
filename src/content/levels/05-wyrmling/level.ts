@@ -9,6 +9,11 @@ export default defineLevel({
   difficulty: 3,
   intro: "A heartbeat echoes inside a stone that fell from the stars.",
   lore: "Wyrmlings hatch from meteorites and spend their first century hoarding anything that sparkles — mostly buttons. This one has chosen you as its favourite shiny thing.",
+  tale: [
+    "Dragons are supposed to hoard gold. Wyrmling tried, honestly. It found a coin once, but the coin was heavy and cold and didn't do anything, so it traded it to a magpie for a button with a tiny anchor on it. It has never regretted this.",
+    "The Starfall Hoard now holds four thousand buttons, one thimble, a spoon that shows your face upside down, and a marble with a whole galaxy inside it that Wyrmling suspects is its sister.",
+    "Wyrmling has decided that you are the shiniest thing it has found yet. It isn't sure where to keep you. It has been measuring the cave.",
+  ],
   // 15×15
   art: [
     "...H.......H...",

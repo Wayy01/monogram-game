@@ -9,6 +9,11 @@ export default defineLevel({
   difficulty: 4,
   intro: "A soft pounding drifts down from the full moon.",
   lore: "Mochibun pounds rice cakes on the moon and brushes the crumbs off as stars. If you have ever seen a shooting star, someone up there was being careless.",
+  tale: [
+    "On the moon there is a rabbit with a mallet, pounding rice into mochi. It has been doing this for a very long time, and it has become extremely good at it, and also extremely messy.",
+    "Every crumb that falls off the edge of the moon becomes a star. The big bright ones are when Mochibun drops a whole cake. The faint ones are dust. The shooting stars are the times it sneezed.",
+    "Once a year, at the shrine festival, Mochibun hops down on a moonbeam to hand out the cakes in person. It never stays long. Someone has to keep pounding, or the sky will run out of stars.",
+  ],
   // 25×25
   art: [
     ".........................",

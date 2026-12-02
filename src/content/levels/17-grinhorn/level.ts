@@ -9,6 +9,11 @@ export default defineLevel({
   difficulty: 5,
   intro: "A mask laughs under the ink. It sounds friendly. Mostly.",
   lore: "Grinhorn guards the last page of every book so nobody reads the ending first. It is gruff and loud and cries at every happy ending.",
+  tale: [
+    "Grinhorn guards the last page of every book so that nobody reads the ending first. It is enormous and red-faced and very loud about it. Try to peek, and you will find an oni sitting on the final chapter with its arms crossed, saying absolutely not.",
+    "What nobody knows is that Grinhorn has read every ending in the world, and it cries at all the happy ones. It sniffles through weddings, howls at reunions, and once flooded a library at the end of a story about a lost dog who came home.",
+    "If you ever finish a book and find the last page slightly damp, that's why. Grinhorn got there before you. It was very happy for everyone.",
+  ],
   // 25×25
   art: [
     ".........................",

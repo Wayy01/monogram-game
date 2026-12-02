@@ -45,6 +45,11 @@ export default defineLevel({
   difficulty: 3,                // 1 gentle … 5 expert; levels:check prints a computed rating to compare
   intro: "Frost feathers bloom on a window that isn't there.",   // shown before solving
   lore: "Two to four sentences, whimsical and warm.",             // shown after solving
+  tale: [                                                         // unlocked in the Grimoire by a 3-star clear
+    "Where it came from, or the moment it woke.",
+    "What it does now, and the small trouble that comes with it.",
+    "A warm, funny last beat.",
+  ],
   art: [
     "..#..",
     ".#t#.",
@@ -58,6 +63,32 @@ export default defineLevel({
   illustration: () => import("./illustration"),
 });
 ```
+
+### The tale
+
+Every familiar has a **tale**: 2–4 short paragraphs (about 120–200 words in total) that unlock in the Grimoire once the puzzle is cleared with 3 stars and no charm. Write it like a picture-book page: one small story with a beginning, a twist of trouble and a warm or funny last line. Build on the `lore`, never contradict it, and keep it gentle. `levels:check` fails if the tale is missing.
+
+The familiar's **element** also decides the charm it lends to other puzzles (`src/content/charms.ts`), so pick it with that in mind.
+
+### Its voice, letters and folklore
+
+Add an entry for the new id in `src/content/voices.ts`. The companion, map chatter, petting and letters all read from it:
+
+```ts
+frostling: {
+  pitch: 84,                              // MIDI note of its chirp: low for big familiars, high for small ones
+  greet: "Brr! Let's warm up with a puzzle.",   // short! every line fits a small bubble (48 characters max)
+  cheer: ["Crisp!", "Frosty line!"],
+  oops: "Slipped on the ice.",
+  idle: "*breathes on the window*",
+  win: "Snowflakes for everyone!",
+  pet: ["Cold hands, warm heart!", "*tinkly purr*"],
+  letters: ["Two or more short notes it leaves while you're away.", "Funny, warm, in its own voice."],
+  folklore: "One true fact about the folklore or nature behind it.",
+},
+```
+
+Then give it an accessory anchor (where a bow sits on its head, in the 400×400 illustration) in `ACCESSORY_ANCHORS` in `src/content/accessories.tsx`. Check it with `levels:preview`, or by giving it a bow in the Grimoire. The tests fail until both entries exist.
 
 ### Art rules
 
@@ -191,9 +222,42 @@ Never reorder or rename shipped levels: player progress is stored by `id`.
 - **Element:** add the id to `ElementId` in `src/content/types.ts` and its ink accent to `src/content/elements.ts`.
 - The "to be continued" card at the bottom of the map is `ComingSoon` in `world-map.tsx`.
 
-## 5. Checklist
+## 5. Manga pages (chapter finales)
+
+Each chapter can end with one **manga page**: a few panel puzzles that tell a tiny scene. The page opens once every level in its chapter is awake (it never blocks the next chapter), the panels can be solved in any order, and solving them all stamps the page FIN.
+
+Pages live in `src/content/pages/`, one file per chapter, registered in `src/content/pages/index.ts`:
+
+```ts
+import { defineMangaPage, PAGE_PALETTE } from "./define-page";
+
+export default defineMangaPage({
+  id: "lantern-walk",            // permanent: panels are stored as pg-lantern-walk-1, -2…
+  chapter: "whisperwood",
+  title: "The Lantern Walk",
+  intro: "Five familiars are awake, and Whisperwood wants to celebrate.",
+  tiers: [                       // rows of panels, read left to right, top to bottom
+    [{ caption: "Narration box text.", difficulty: 3, palette: PAGE_PALETTE, art: [/* 20×10 */] }],
+    [
+      { speech: "A speech bubble!", difficulty: 2, palette: PAGE_PALETTE, art: [/* 10×10 */] },
+      { sfx: "POP!", difficulty: 3, palette: PAGE_PALETTE, art: [/* 10×10 */] },
+    ],
+  ],
+});
+```
+
+- Panel art follows the same rules as level art. `PAGE_PALETTE` maps `k` ink, `p` paper, `t` tone, `l` tone-light, `d` tone-dense, `h` hatch and `r` red.
+- **Panels in one tier must share a height**, and their widths set how wide they are on the page. Two 10×10 panels side by side line up with one 20×10 panel below them.
+- Keep panels small (10×10 to 20×10) and readable: simple objects and silhouettes, not detailed scenes.
+- Each panel can carry one `caption`, `speech` or `sfx`, shown on the solved panel.
+- **Never rename a page id or reorder its panels** once shipped: progress is stored per panel.
+- `levels:check` validates every panel (art, unique logical solution, tier heights).
+
+## 6. Checklist
 
 - [ ] `npm run levels:check` passes, and the computed difficulty is close to the authored one
+- [ ] The level has a `tale` (2–4 paragraphs) that fits its `lore`
+- [ ] It has a voice (lines, letters, a true folklore fact) in `voices.ts` and an accessory anchor in `accessories.tsx`
 - [ ] `npm run levels:preview -- <id>`: the inked reveal reads as the creature, the illustration matches the house style, the silhouette is recognisable
 - [ ] `npm test`, `npm run typecheck` and `npm run lint` pass
 - [ ] The `id` is new and kebab-case. No shipped ids were renamed or reordered.

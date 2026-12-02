@@ -111,7 +111,7 @@ export function FamiliarArt({
   if (!level || !Art) return null;
   const silhouette = variant === "silhouette";
   return (
-    <div ref={ref} className={`relative ${className}`} style={silhouette ? { filter: "brightness(0)", opacity: 0.92 } : undefined}>
+    <div ref={ref} className={`relative ${silhouette ? "silhouette" : ""} ${className}`}>
       <Suspense fallback={<ArtFallback />}>
         <Art className="size-full" animated={animated && !silhouette} title={silhouette ? "A sleeping familiar" : level.name} />
       </Suspense>

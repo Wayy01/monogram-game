@@ -1,17 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, type CSSProperties } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 
 import { INK, InkDefs, PAPER, RED, rough } from "@/content/ink";
-import { chaptersWithLevels, isUnlocked, LEVELS, levelNo, type Level } from "@/content/registry";
+import { chaptersWithLevels, getLevel, isPageUnlocked, isUnlocked, LEVELS, levelNo, pageForChapter, type Level, type MangaPage } from "@/content/registry";
 import type { ChapterDefinition, Scenery } from "@/content/types";
+import { VOICES } from "@/content/voices";
 import { seeded } from "@/lib/format";
 import type { ProgressMap } from "@/lib/progress-types";
 
 import { InkPicture } from "../familiar/ink-picture";
 import { ensoPath } from "../logo";
-import { DifficultyMarks, LockIcon, StarGem } from "../ui/icons";
+import { CharmSeal, DifficultyMarks, LockIcon, StarGem } from "../ui/icons";
 import { MapProp, type PropKind } from "./props";
 
 const VB_W = 400;
@@ -91,6 +92,34 @@ export function WorldMap({ progress }: { progress: ProgressMap }) {
     if (rect.top < 90 || rect.bottom > innerHeight - 40) el.scrollIntoView({ block: "center" });
   }, []);
 
+  /* Now and then an awake familiar on screen says something. */
+  const [chatter, setChatter] = useState<{ id: string; text: string; key: number } | null>(null);
+  useEffect(() => {
+    let n = 0;
+    let hide: ReturnType<typeof setTimeout> | null = null;
+    const tick = () => {
+      if (document.visibilityState !== "visible") return;
+      const visible = [...document.querySelectorAll<HTMLElement>("[data-chatter]")].filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.top > 80 && r.bottom < innerHeight - 20;
+      });
+      const el = visible[Math.floor(Math.random() * visible.length)];
+      const voice = el ? VOICES[el.dataset.chatter!] : undefined;
+      if (!el || !voice) return;
+      const lines = [voice.idle, voice.greet, ...voice.cheer];
+      setChatter({ id: el.dataset.chatter!, text: lines[Math.floor(Math.random() * lines.length)]!, key: ++n });
+      if (hide) clearTimeout(hide);
+      hide = setTimeout(() => setChatter(null), 3600);
+    };
+    const first = setTimeout(tick, 2500);
+    const id = setInterval(tick, 7500);
+    return () => {
+      clearTimeout(first);
+      clearInterval(id);
+      if (hide) clearTimeout(hide);
+    };
+  }, []);
+
   return (
     <div className="mx-auto flex w-full max-w-[470px] flex-col gap-14 pb-12">
       {chaptersWithLevels().map(({ chapter, levels }, ci) => (
@@ -103,6 +132,7 @@ export function WorldMap({ progress }: { progress: ProgressMap }) {
           completed={completed}
           currentId={currentId}
           currentRef={currentRef}
+          chatter={chatter}
         />
       ))}
       <ComingSoon />
@@ -118,6 +148,7 @@ function ChapterPage({
   completed,
   currentId,
   currentRef,
+  chatter,
 }: {
   chapter: ChapterDefinition;
   index: number;
@@ -126,14 +157,16 @@ function ChapterPage({
   completed: Set<string>;
   currentId: string | undefined;
   currentRef: React.RefObject<HTMLAnchorElement | null>;
+  chatter: { id: string; text: string; key: number } | null;
 }) {
   const id = useId();
   const u = (n: string) => `${id}-${n}`;
   const { inverted } = SCENERY[chapter.scenery];
   const fg = inverted ? PAPER : INK;
   const bg = inverted ? INK : PAPER;
-  const nodes = nodePositions(levels.length);
-  const height = TOP + (levels.length - 1) * GAP + BOTTOM;
+  const page = pageForChapter(chapter.id);
+  const nodes = nodePositions(levels.length + (page ? 1 : 0));
+  const height = TOP + (nodes.length - 1) * GAP + BOTTOM;
   const props = scatterProps(chapter.scenery, nodes, height, 17 + index * 31);
   const trail = smoothPath([{ x: VB_W / 2, y: 0 }, ...nodes, { x: VB_W / 2, y: height }]);
   const done = levels.filter((l) => completed.has(l.id)).length;
@@ -198,10 +231,22 @@ function ChapterPage({
               stars={progress[level.id]?.bestStars ?? 0}
               state={isDone ? "done" : isCurrent ? "current" : unlocked ? "open" : "locked"}
               inProgress={Boolean(progress[level.id]?.savedGame)}
+              sealGlyph={progress[level.id]?.charmId ? getLevel(progress[level.id]!.charmId!)?.elementStyle.glyph : undefined}
+              says={chatter?.id === level.id ? chatter : null}
               style={{ left: `${(pos.x / VB_W) * 100}%`, top: `${(pos.y / height) * 100}%` }}
             />
           );
         })}
+        {page && (
+          <FinaleNode
+            page={page}
+            inverted={inverted}
+            unlocked={isPageUnlocked(page, completed)}
+            done={page.panels.filter((p) => completed.has(p.id)).length}
+            solved={page.panels.map((p) => completed.has(p.id))}
+            style={{ left: `${(nodes[levels.length]!.x / VB_W) * 100}%`, top: `${(nodes[levels.length]!.y / height) * 100}%` }}
+          />
+        )}
       </div>
       <p className="mt-3 text-right font-brush text-base text-ink-3">— {chapter.subtitle}</p>
     </section>
@@ -260,6 +305,8 @@ function LevelNode({
   state,
   stars,
   inProgress,
+  sealGlyph,
+  says,
   inverted,
   style,
   ref,
@@ -268,10 +315,15 @@ function LevelNode({
   state: "done" | "current" | "open" | "locked";
   stars: number;
   inProgress: boolean;
+  /** Element glyph of the charm behind a charmed clear (shown while there are no stars). */
+  sealGlyph?: string;
+  /** A line of map chatter, while this familiar is talking. */
+  says?: { text: string; key: number } | null;
   inverted: boolean;
   style: CSSProperties;
   ref?: React.Ref<HTMLAnchorElement>;
 }) {
+  const sealed = state === "done" && stars === 0;
   const label = state === "done" ? level.name : state === "locked" ? "· · ·" : `No.${levelNo(level.number)}`;
   const ring = state === "current" ? RED : INK;
 
@@ -297,16 +349,27 @@ function LevelNode({
           <span className="font-display text-[26px] leading-none text-ink">{levelNo(level.number)}</span>
         )}
       </span>
-      {state === "done" && (
+      {state === "done" && !sealed && (
         <span className="absolute -right-1 -top-1 grid size-7 -rotate-12 place-items-center border-2 border-ink bg-red font-display text-xs text-paper shadow-[2px_2px_0_var(--color-ink)]">
           {stars}
         </span>
       )}
+      {sealed && <CharmSeal glyph={sealGlyph ?? "✦"} size={28} className="absolute -right-1 -top-1 shadow-[2px_2px_0_var(--color-ink)]" />}
     </span>
   );
 
   const content = (
     <>
+      {says && (
+        <span
+          key={says.key}
+          aria-hidden
+          className="pointer-events-none absolute -top-12 left-1/2 z-10 w-max max-w-[170px] -translate-x-1/2 animate-[rise_0.35s_var(--ease-out-expo)_both] rounded-2xl border-2 border-ink bg-paper px-2.5 py-1 text-center text-[11.5px] font-bold leading-snug text-ink shadow-[2px_2px_0_var(--color-ink)]"
+        >
+          {says.text}
+          <span className="absolute -bottom-[7px] left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-b-2 border-r-2 border-ink bg-paper" />
+        </span>
+      )}
       {state === "current" && (
         <span aria-hidden className="absolute -top-11 left-1/2 -translate-x-1/2 animate-float">
           <span className={`relative block border-[2.5px] border-ink bg-paper px-3 py-1 font-display text-xs tracking-wider text-ink ${inverted ? "shadow-[3px_3px_0_var(--color-red)]" : "shadow-[3px_3px_0_var(--color-ink)]"}`}>
@@ -325,7 +388,9 @@ function LevelNode({
       </span>
       {state !== "locked" && (
         <span className="mt-1 flex items-center gap-1.5 bg-paper/90 px-1.5 py-0.5">
-          {state === "done" ? (
+          {sealed ? (
+            <span className="font-display text-[10px] tracking-widest text-red">SEALED</span>
+          ) : state === "done" ? (
             [0, 1, 2].map((i) => <StarGem key={i} size={13} filled={i < stars} />)
           ) : (
             <DifficultyMarks value={level.difficulty} size={8} />
@@ -347,11 +412,100 @@ function LevelNode({
   return (
     <Link
       ref={ref}
+      data-chatter={state === "done" ? level.id : undefined}
       href={`/play/${level.id}`}
       transitionTypes={["nav-forward"]}
       className={className}
       style={style}
-      aria-label={`${state === "done" ? level.name : `Level ${level.number}`}, ${level.width} by ${level.height}${state === "done" ? `, ${stars} stars` : ""}`}
+      aria-label={`${state === "done" ? level.name : `Level ${level.number}`}, ${level.width} by ${level.height}${sealed ? ", sealed with a charm" : state === "done" ? `, ${stars} stars` : ""}`}
+    >
+      {content}
+    </Link>
+  );
+}
+
+/** The chapter finale: a little manga page whose panels fill in as they are solved. */
+function FinaleNode({
+  page,
+  inverted,
+  unlocked,
+  done,
+  solved,
+  style,
+}: {
+  page: MangaPage;
+  inverted: boolean;
+  unlocked: boolean;
+  done: number;
+  solved: boolean[];
+  style: CSSProperties;
+}) {
+  const complete = done === page.panels.length;
+  const tiers = page.tiers;
+  const thumb = (
+    <span
+      className={`relative flex h-[92px] w-[70px] flex-col gap-[3px] border-[2.5px] bg-paper p-[4px] transition-transform duration-200 ease-(--ease-spring) ${
+        unlocked ? "border-ink shadow-[4px_4px_0_var(--color-red)] group-hover:-rotate-2 group-hover:scale-105" : "border-dashed border-ink/60"
+      }`}
+    >
+      {tiers.map((tier, t) => (
+        <span key={t} className="flex min-h-0 flex-1 gap-[3px]">
+          {tier.map((n) => {
+            const panel = page.panels[n - 1]!;
+            return (
+              <span
+                key={n}
+                className={`min-w-0 border-[1.5px] ${unlocked ? "border-ink" : "border-ink/40"} ${solved[n - 1] ? "bg-ink" : "tone opacity-60 [--tone-size:4px]"}`}
+                style={{ flex: `${panel.width / panel.height} 1 0` }}
+              />
+            );
+          })}
+        </span>
+      ))}
+      {!unlocked && (
+        <span className="absolute inset-0 grid place-items-center">
+          <LockIcon size={22} className="text-graphite" />
+        </span>
+      )}
+      {complete && (
+        <span className="absolute -right-3 -top-3 grid size-9 -rotate-12 place-items-center rounded-full border-[2.5px] border-red bg-paper font-display text-[10px] text-red shadow-[2px_2px_0_var(--color-ink)]">
+          FIN
+        </span>
+      )}
+    </span>
+  );
+  const content = (
+    <>
+      {thumb}
+      <span
+        className={`mt-1.5 whitespace-nowrap px-2 py-0.5 text-center font-display text-[11px] tracking-wide ${
+          unlocked ? "border-2 border-ink bg-paper text-ink" : inverted ? "text-paper/50" : "text-graphite"
+        }`}
+      >
+        {unlocked ? "FINALE" : "· · ·"}
+      </span>
+      {unlocked && (
+        <span className="mt-1 bg-paper/90 px-1.5 py-0.5 font-display text-[10px] tracking-wider text-ink">
+          {done}/{page.panels.length} PANELS
+        </span>
+      )}
+    </>
+  );
+  const className = "group absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center outline-none";
+  if (!unlocked) {
+    return (
+      <div className={className} style={style} aria-label={`Chapter finale, ${page.title}. Wake every familiar in this chapter to open it.`}>
+        {content}
+      </div>
+    );
+  }
+  return (
+    <Link
+      href={`/page/${page.id}`}
+      transitionTypes={["nav-forward"]}
+      className={className}
+      style={style}
+      aria-label={`Chapter finale: ${page.title}, ${done} of ${page.panels.length} panels inked`}
     >
       {content}
     </Link>

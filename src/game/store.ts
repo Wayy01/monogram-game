@@ -14,6 +14,7 @@ import {
   type LineRef,
   type PuzzleSpec,
 } from "./engine";
+import { charmReveal, type CharmEffect } from "./charm";
 import type { LineDeduction } from "./solver";
 import { Cell, type CellValue, type GameMode, type StrokeMode, type Tool } from "./types";
 
@@ -72,6 +73,8 @@ export interface GameActions {
   requestHint(): boolean;
   tick(ms: number): void;
   restart(mode?: GameMode): void;
+  /** Instant mid-game restart. In classic mode the very next undo brings the old board back. */
+  quickReset(): void;
 }
 
 export type GameStoreApi = ReturnType<typeof createGameStore>;
@@ -79,29 +82,47 @@ export type GameStoreApi = ReturnType<typeof createGameStore>;
 let flashSeq = 0;
 const HISTORY_LIMIT = 400;
 
-export function createGameStore(spec: PuzzleSpec, mode: GameMode, initial?: GameSnapshot | null, opts?: { autoCross?: boolean }) {
+/**
+ * `spec` already includes any charm bonuses (extra hearts / hints); `opts.charm`
+ * adds the charm's board reveal every time the board starts fresh.
+ */
+export function createGameStore(
+  spec: PuzzleSpec,
+  mode: GameMode,
+  initial?: GameSnapshot | null,
+  opts?: { autoCross?: boolean; charm?: { id: string; effect: CharmEffect } | null },
+) {
+  const charm = opts?.charm ?? null;
   const listeners = new Set<(e: GameEvent) => void>();
   const emit = (e: GameEvent) => listeners.forEach((l) => l(e));
 
   const fresh = (m: GameMode): GameSnapshot & { fx: Record<number, CellFx> } => {
-    const snap = newSnapshot(spec, m);
+    const snap = newSnapshot(spec, m, charm?.id ?? null);
     const fx: Record<number, CellFx> = {};
     // Lines with no filled cells are crossed for free.
     emptyLines(spec).forEach((i, n) => {
       snap.cells[i] = Cell.CROSSED;
       fx[i] = { kind: "start", delay: 250 + n * 6 };
     });
+    // The charm's gift, inked in after the free crosses.
+    charmReveal(spec, charm?.effect ?? null).forEach(({ index, value }, n) => {
+      if (snap.cells[index] !== Cell.EMPTY) return;
+      snap.cells[index] = value === 1 ? Cell.FILLED : Cell.CROSSED;
+      fx[index] = { kind: "hint", delay: 450 + n * 30 };
+    });
     return { ...snap, fx };
   };
 
   // A saved game is only resumed if it is still in progress.
   const resumable = Boolean(initial && initial.heartsLeft > 0 && !isSolved(spec, initial.cells, initial.mode));
-  const base = resumable && initial ? { ...initial, cells: [...initial.cells], fx: {} } : fresh(mode);
+  const base = resumable && initial ? { ...initial, cells: [...initial.cells], charm: charm?.id ?? null, fx: {} } : fresh(mode);
 
   // History lives outside React state; only the flags are published.
   let past: Patch[] = [];
   let future: Patch[] = [];
   let pending: Patch | null = null;
+  /** The game as it was before a quick reset; valid until the board changes again. */
+  let beforeReset: { snap: GameSnapshot; past: Patch[]; future: Patch[] } | null = null;
 
   const store = createStore<GameState & GameActions>()((set, get) => {
     /** Applies new cells, runs auto-cross and win/lose checks, emits events. */
@@ -113,6 +134,7 @@ export function createGameStore(spec: PuzzleSpec, mode: GameMode, initial?: Game
       where: { origin?: number; touched?: number[] } = {},
     ) => {
       const state = get();
+      beforeReset = null;
       const fx: Record<number, CellFx> = { ...(extra.fx ?? {}) };
       let flash = extra.flash ?? state.flash;
       if (state.autoCross && where.touched?.length) {
@@ -148,7 +170,7 @@ export function createGameStore(spec: PuzzleSpec, mode: GameMode, initial?: Game
       if (past.length > HISTORY_LIMIT) past = past.slice(-HISTORY_LIMIT);
       future = [];
     };
-    const publishHistory = () => set({ canUndo: past.length > 0, canRedo: future.length > 0 });
+    const publishHistory = () => set({ canUndo: past.length > 0 || beforeReset !== null, canRedo: future.length > 0 });
 
     return {
       ...base,
@@ -236,6 +258,16 @@ export function createGameStore(spec: PuzzleSpec, mode: GameMode, initial?: Game
       undo: () => {
         const state = get();
         if (state.status !== "playing" || state.mode !== "classic") return;
+        if (beforeReset) {
+          const { snap, past: p, future: f } = beforeReset;
+          beforeReset = null;
+          past = p;
+          future = f;
+          set({ ...snap, cells: [...snap.cells], fx: {}, flash: null, revision: state.revision + 1 });
+          emit({ type: "undo" });
+          publishHistory();
+          return;
+        }
         const patch = past.pop();
         if (!patch) return;
         const cells = [...state.cells] as CellValue[];
@@ -313,8 +345,24 @@ export function createGameStore(spec: PuzzleSpec, mode: GameMode, initial?: Game
         past = [];
         future = [];
         pending = null;
+        beforeReset = null;
         const f = fresh(m ?? get().mode);
         set({ ...f, status: "playing", started: true, flash: null, revision: get().revision + 1, canUndo: false, canRedo: false });
+      },
+
+      quickReset: () => {
+        const s = get();
+        if (s.status !== "playing" || !s.started) return;
+        const { mode, cells, heartsLeft, mistakes, hintsUsed, elapsedMs } = s;
+        const keep = { snap: { mode, cells, heartsLeft, mistakes, hintsUsed, elapsedMs, charm: s.charm }, past, future };
+        const start = fresh(mode).cells;
+        const touched = hintsUsed > 0 || mistakes > 0 || cells.some((v, i) => v !== start[i]);
+        get().restart();
+        // Guided mode has no undo, so there is nothing to bring the old board back with.
+        if (mode === "classic" && touched) {
+          beforeReset = keep;
+          publishHistory();
+        }
       },
     };
   });

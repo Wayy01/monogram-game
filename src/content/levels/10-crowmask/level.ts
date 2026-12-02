@@ -9,6 +9,11 @@ export default defineLevel({
   difficulty: 4,
   intro: "Black feathers drift up instead of down.",
   lore: "Crowmasks guard the mountain passes and test travellers with riddles. They are insufferable winners and gracious losers, and they always, always keep score.",
+  tale: [
+    "No one crosses Lantern Ridge without answering a riddle, and no one has ever answered three in a row. Crowmask keeps score on a long scroll that unrolls all the way down the mountain. Travellers: four hundred and twelve. Crowmask: nineteen thousand and six.",
+    "Once, a child answered all three. Crowmask was so astonished it dropped its fan. Then it bowed very low, carried the child over the pass on its back, and told every crow in the mountains that the riddles had been easy that day, which was a lie.",
+    "The child's name is the only one written at the top of the scroll, in gold. Crowmask checks on it every morning. Then it sharpens its riddles.",
+  ],
   // 20×20
   art: [
     "....................",

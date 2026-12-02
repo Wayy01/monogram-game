@@ -9,6 +9,11 @@ export default defineLevel({
   difficulty: 4,
   intro: "Rings spread across a pond no one can find.",
   lore: "Inkkoi swim against the current of ink that runs down from the peaks. The ones that reach the source become dragons. The rest become very smug fish.",
+  tale: [
+    "Ink runs downhill from the peaks, and every year the koi try to swim up it. The current is thick and black and smells of pine soot. Most turn back. A few keep going for so long that they forget what they were swimming toward and simply enjoy being stubborn.",
+    "Inkkoi is one of the stubborn ones. It has reached the falls seven times and been washed back seven times, and each time it surfaces in the pond, shakes the ink out of its fins, and announces to the other fish that it was very nearly a dragon.",
+    "The other fish are tired of hearing about it. But every spring they gather at the foot of the falls to watch it try again, and every spring they cheer.",
+  ],
   // 20×20
   art: [
     ".......######.......",

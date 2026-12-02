@@ -9,6 +9,11 @@ export default defineLevel({
   difficulty: 4,
   intro: "A paw waves from the shrine gate. Just the one.",
   lore: "Beckonpaw waves luck in with one paw and visitors with the other. It keeps a single gold coin it refuses to spend, because a coin spent is a story over.",
+  tale: [
+    "Beckonpaw has one gold coin. It found it under the shrine gate on the day it woke, and it has carried it ever since, through rainy seasons and festivals and one very tense afternoon with a raccoon.",
+    "Merchants have offered it fortunes for that coin, and Beckonpaw always shakes its head. A coin spent is a story over, it says. A coin kept is a story that can still go anywhere.",
+    "So it waves. One paw calls in good luck, the other calls in visitors, and the coin sits warm in its collar, waiting for a story good enough to spend it on. Beckonpaw waves a little harder whenever you walk by. Just in case it's yours.",
+  ],
   // 25×25
   art: [
     ".........................",

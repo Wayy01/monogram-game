@@ -15,6 +15,20 @@
       "when": 1796180856676,
       "tag": "0001_hints_and_modes",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796220253703,
+      "tag": "0002_charms_and_recovery",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796223081118,
+      "tag": "0003_bonds_and_stickers",
+      "breakpoints": true
     }
   ]
 }

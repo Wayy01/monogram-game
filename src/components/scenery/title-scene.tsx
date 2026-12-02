@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, type CSSProperties } from "react";
 
-import { brush, INK, InkDefs, RED, rough } from "@/content/ink";
+import { brush, INK, InkDefs, PAPER, RED, rough } from "@/content/ink";
 
 import { Petals, ridgePath } from "./sky";
 
@@ -110,7 +110,7 @@ export function TitleScene() {
         </g>
 
         {/* mist bands */}
-        <g style={layer(22)} fill="#f7f3ea" opacity="0.9">
+        <g style={layer(22)} fill={PAPER} opacity="0.9">
           <ellipse cx="300" cy="640" rx="420" ry="28" />
           <ellipse cx="1150" cy="700" rx="380" ry="24" />
           <ellipse cx="760" cy="760" rx="520" ry="30" />

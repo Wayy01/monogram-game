@@ -241,3 +241,71 @@ export function DifficultyMarks({ value, size = 9, className = "" }: { value: nu
     </span>
   );
 }
+
+/**
+ * Charm seal: the vermilion stamp a charmed clear earns instead of stars,
+ * carrying the helping familiar's element glyph, like a hanko.
+ */
+export function CharmSeal({ glyph, size = 28, className = "" }: { glyph: string; size?: number; className?: string }) {
+  return (
+    <span
+      className={`inline-grid shrink-0 -rotate-6 place-items-center rounded-[22%] border-red bg-paper font-display leading-none text-red ${className}`}
+      style={{ width: size, height: size, borderWidth: Math.max(1.5, size / 14), fontSize: size * 0.56 }}
+      aria-hidden="true"
+    >
+      {glyph}
+    </span>
+  );
+}
+
+export const ScrollIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M7 4h10.5a2.5 2.5 0 0 1 0 5H17v9.5a2.5 2.5 0 0 1-2.5 2.5H6" />
+    <path d="M7 4a2.5 2.5 0 0 0-2.5 2.5V8H7" />
+    <path d="M6 21a2.5 2.5 0 0 0 2.5-2.5V4.5M11.5 9.5h3M11.5 13h3" />
+  </Icon>
+);
+
+export const CharmIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M8 3.5h8v3l-1.5 1.5h-5L8 6.5z" />
+    <path d="M9.5 8h5v11.5L12 21l-2.5-1.5z" />
+    <path d="M12 11.5v5" />
+  </Icon>
+);
+
+export const KeyIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="8" cy="15.5" r="4" />
+    <path d="M11 12.5l8.5-8.5M16.5 7l2.5 2.5M14 9.5l2 2" />
+  </Icon>
+);
+
+export const CopyIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="8.5" y="8.5" width="11" height="11" rx="1.5" />
+    <path d="M5.5 15.5h-1V4.5h11v1" />
+  </Icon>
+);
+
+export const DropIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 3.5c3.6 4.4 6 7.8 6 10.8a6 6 0 0 1-12 0c0-3 2.4-6.4 6-10.8z" />
+    <path d="M9.2 14.6a3 3 0 0 0 2.4 2.6" />
+  </Icon>
+);
+
+export const PageIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="4.5" y="3" width="15" height="18" rx="1" />
+    <path d="M4.5 9.5h15M12 9.5v5M4.5 14.5h15" />
+  </Icon>
+);
+
+export const BrushIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M14.5 4.5l5 5-7.2 7.2-5-5z" />
+    <path d="M7.3 11.7c-2.2.2-3.5 1.6-3.6 3.8-.1 1.8-.6 3-1.7 4 2.9.4 5.4-.3 6.9-1.8 1.3-1.3 1.6-2.9 1.4-4.1" />
+    <path d="M16.6 2.6l4.8 4.8" />
+  </Icon>
+);

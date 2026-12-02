@@ -61,7 +61,7 @@ export function HowToPlay() {
         </li>
       ))}
       <li className="border-2 border-ink bg-ink p-3 text-center text-sm text-paper">
-        Shortcuts: <b>arrows</b> move · <b>Space</b> use tool · <b>F</b>/<b>X</b> fill/mark · <b>T</b> switch · <b>H</b> hint · <b>Z</b> zoom · <b>Ctrl+Z</b> undo · right-click marks · pinch to zoom on phones
+        Shortcuts: <b>arrows</b> move · <b>Space</b> use tool · <b>F</b>/<b>X</b> fill/mark · <b>T</b> switch · <b>H</b> hint · <b>Z</b> zoom · <b>Ctrl+Z</b> undo · <b>Shift+R</b> restart · right-click marks · pinch to zoom on phones
       </li>
     </ol>
   );

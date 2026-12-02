@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Dela_Gothic_One, Yuji_Syuku, Zen_Kaku_Gothic_New } from "next/font/google";
+import Script from "next/script";
 
 import { AudioManager } from "@/components/audio-manager";
+import { LOOK_BOOT_SCRIPT, LookManager } from "@/components/look-manager";
 
 import "./globals.css";
 
@@ -27,10 +29,15 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${dela.variable} ${yuji.variable} ${zen.variable}`}>
+    // The boot script sets the Studio look on <html> before React hydrates.
+    <html lang="en" className={`${dela.variable} ${yuji.variable} ${zen.variable}`} suppressHydrationWarning>
       <body>
+        <Script id="look-boot" strategy="beforeInteractive">
+          {LOOK_BOOT_SCRIPT}
+        </Script>
         {children}
         <AudioManager />
+        <LookManager />
       </body>
     </html>
   );

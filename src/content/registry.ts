@@ -1,45 +1,33 @@
-import { artToSolution, BLANK } from "@/game/art";
-import { computeClues } from "@/game/clues";
+import { BLANK } from "@/game/art";
 import { maskOf, smoothPath } from "@/game/trace";
-import type { Clues, Solution } from "@/game/types";
 
 import { CHAPTERS } from "./chapters";
+import { CHARMS, type Charm } from "./charms";
+import { buildDaily, parseDailyId } from "./daily";
 import { ELEMENTS, type ElementStyle } from "./elements";
 import { paletteLayer } from "./ink";
 import { LEVEL_DEFINITIONS } from "./levels";
-import type { ChapterDefinition, LevelDefinition } from "./types";
+import { PAGE_DEFINITIONS } from "./pages";
+import { buildPuzzle, type Puzzle } from "./puzzle";
+import type { ChapterDefinition, LevelDefinition, MangaPageDefinition, PanelDefinition } from "./types";
 
-export const DEFAULT_HEARTS = 3;
-export const DEFAULT_HINTS = 3;
+export { DEFAULT_HEARTS, DEFAULT_HINTS, type Puzzle } from "./puzzle";
 
 /** A level definition enriched with everything derived from its art. */
-export interface Level extends LevelDefinition {
+export interface Level extends Omit<LevelDefinition, "hearts" | "hints" | "palette">, Puzzle {
   /** 1-based position in the journey. */
   number: number;
-  width: number;
-  height: number;
-  solution: Solution;
-  clues: Clues;
-  hearts: number;
-  hints: number;
-  /** Palette value behind the picture ("paper" unless the level says otherwise). */
-  background: string;
   elementStyle: ElementStyle;
+  /** What this familiar does when taken into another puzzle as a charm. */
+  charm: Charm;
 }
 
 function build(def: LevelDefinition, index: number): Level {
-  const solution = artToSolution(def.art);
   return {
-    ...def,
+    ...buildPuzzle(def),
     number: index + 1,
-    width: solution[0]?.length ?? 0,
-    height: solution.length,
-    solution,
-    clues: computeClues(solution),
-    hearts: def.hearts ?? DEFAULT_HEARTS,
-    hints: def.hints ?? DEFAULT_HINTS,
-    background: def.palette[BLANK] ?? "paper",
     elementStyle: ELEMENTS[def.element],
+    charm: CHARMS[def.element],
   };
 }
 
@@ -74,6 +62,78 @@ export function isUnlocked(level: Level, completed: ReadonlySet<string>): boolea
   return prev ? completed.has(prev.id) : true;
 }
 
+/** A tale unlocks with a 3-star clear (charmed clears earn no stars). */
+export function isTaleUnlocked(bestStars: number | undefined): boolean {
+  return (bestStars ?? 0) >= 3;
+}
+
+/* ── Manga pages (chapter finales) ───────────────────────────────── */
+
+export interface Panel extends Puzzle, Omit<PanelDefinition, keyof Puzzle> {
+  pageId: string;
+  /** 1-based reading order on the page. */
+  number: number;
+  tier: number;
+}
+
+export interface MangaPage extends Omit<MangaPageDefinition, "tiers"> {
+  /** Panels in reading order (tier by tier, left to right). */
+  panels: Panel[];
+  /** Panel numbers per tier, for layout. */
+  tiers: number[][];
+}
+
+export const PANEL_PREFIX = "pg-";
+
+export function panelId(pageId: string, n: number): string {
+  return `${PANEL_PREFIX}${pageId}-${n}`;
+}
+
+function buildPage(def: MangaPageDefinition): MangaPage {
+  const panels: Panel[] = [];
+  const tiers = def.tiers.map((tier, t) =>
+    tier.map((p) => {
+      const number = panels.length + 1;
+      panels.push({ ...buildPuzzle({ ...p, id: panelId(def.id, number) }), pageId: def.id, number, tier: t });
+      return number;
+    }),
+  );
+  return { ...def, panels, tiers };
+}
+
+export const PAGES: readonly MangaPage[] = PAGE_DEFINITIONS.map(buildPage);
+
+const pageById = new Map(PAGES.map((p) => [p.id, p]));
+const panelById = new Map(PAGES.flatMap((p) => p.panels.map((panel) => [panel.id, panel] as const)));
+
+export function getPage(id: string): MangaPage | undefined {
+  return pageById.get(id);
+}
+
+export function getPanel(id: string): Panel | undefined {
+  return panelById.get(id);
+}
+
+export function pageForChapter(chapterId: string): MangaPage | undefined {
+  return PAGES.find((p) => p.chapter === chapterId);
+}
+
+/** A finale page opens once every level of its chapter is awake. */
+export function isPageUnlocked(page: MangaPage, completed: ReadonlySet<string>): boolean {
+  const levels = LEVELS.filter((l) => l.chapter === page.chapter);
+  return levels.length > 0 && levels.every((l) => completed.has(l.id));
+}
+
+/* ── Any puzzle by id ────────────────────────────────────────────── */
+
+/** Story level, manga panel or daily inkblot. Daily ids build any date; callers check playability. */
+export function getPuzzle(id: string): Puzzle | undefined {
+  const known = byId.get(id) ?? panelById.get(id);
+  if (known) return known;
+  const day = parseDailyId(id);
+  return day ? buildDaily(day) : undefined;
+}
+
 export interface InkRegion {
   key: string;
   value: string;
@@ -86,7 +146,7 @@ const regionCache = new Map<string, { silhouette: string; regions: InkRegion[] }
  * Smooth ink shapes for the solved picture: one path per palette character
  * (light layers first) plus the outline of the whole picture.
  */
-export function inkRegions(level: Level): { silhouette: string; regions: InkRegion[] } {
+export function inkRegions(level: Puzzle): { silhouette: string; regions: InkRegion[] } {
   const cached = regionCache.get(level.id);
   if (cached) return cached;
   const keys = [...new Set(level.art.join("").replaceAll(BLANK, ""))];

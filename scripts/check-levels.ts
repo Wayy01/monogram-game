@@ -1,14 +1,14 @@
 /**
- * Validates every registered level. Run: `npm run levels:check`
+ * Validates every registered level and manga-page panel. Run: `npm run levels:check`
  *
  * Checks: art shape & palette, unique ids, known chapter, the illustration
- * module loads, and — most importantly — that the puzzle has exactly one
- * solution reachable by line logic alone (no guessing).
+ * module loads, a tale is written, and — most importantly — that every
+ * puzzle has exactly one solution reachable by line logic alone (no guessing).
  */
 import { validateArt } from "../src/game/art";
 import { rateDifficulty, solveByLines } from "../src/game/solver";
 import { CHAPTERS } from "../src/content/chapters";
-import { LEVELS } from "../src/content/registry";
+import { LEVELS, PAGES, type Puzzle } from "../src/content/registry";
 
 const RESET = "\x1b[0m";
 const RED = "\x1b[31m";
@@ -28,6 +28,8 @@ for (const level of LEVELS) {
   if (ids.has(level.id)) problems.push(`duplicate id "${level.id}"`);
   ids.add(level.id);
   if (!CHAPTERS.some((c) => c.id === level.chapter)) problems.push(`unknown chapter "${level.chapter}"`);
+  const taleWords = (level.tale ?? []).join(" ").split(/\s+/).filter(Boolean).length;
+  if (taleWords < 80) problems.push(`tale is missing or too short (${taleWords} words; aim for 120–200)`);
 
   const used = new Set(level.art.join("").replaceAll(".", ""));
   for (const key of Object.keys(level.palette)) if (key !== "." && !used.has(key)) warnings.push(`palette key "${key}" is unused`);
@@ -64,9 +66,50 @@ for (const level of LEVELS) {
   for (const w of warnings) console.log(`    ${YELLOW}! ${w}${RESET}`);
 }
 
+/* ── Manga pages ── */
+let panelCount = 0;
+for (const page of PAGES) {
+  console.log(`\n${DIM}page ${page.id} (${page.chapter} finale)${RESET}`);
+  if (!CHAPTERS.some((c) => c.id === page.chapter)) {
+    failures++;
+    console.log(`${RED}✗ unknown chapter "${page.chapter}"${RESET}`);
+  }
+  for (const panel of page.panels) {
+    panelCount++;
+    const problems = checkPuzzle(panel);
+    const label = `  panel ${panel.number} ${panel.id}`;
+    if (problems.length) {
+      failures++;
+      console.log(`${RED}✗ ${label}${RESET}`);
+      for (const p of problems) console.log(`    ${RED}• ${p}${RESET}`);
+    } else {
+      const rating = rateDifficulty(panel.clues);
+      console.log(`${GREEN}✓ ${label}${RESET} ${DIM}${panel.width}×${panel.height}, computed difficulty ${rating.rating} (authored ${panel.difficulty})${RESET}`);
+    }
+  }
+  for (const tier of page.tiers) {
+    if (new Set(tier.map((n) => page.panels[n - 1]!.height)).size > 1) {
+      failures++;
+      console.log(`${RED}✗ panels in a tier must share a height (tier with panels ${tier.join(", ")})${RESET}`);
+    }
+  }
+}
+
+function checkPuzzle(puzzle: Puzzle): string[] {
+  const problems = validateArt(puzzle.art, puzzle.palette).map((p) => p.message);
+  if (problems.length) return problems;
+  const result = solveByLines(puzzle.clues);
+  if (result.contradiction) return ["clues are contradictory"];
+  if (!result.solved) {
+    const grid = result.grid.map((row) => row.map((v) => (v === null ? "?" : v ? "#" : ".")).join("")).join("\n      ");
+    return [`not uniquely solvable by logic — "?" cells are ambiguous:\n      ${grid}`];
+  }
+  return [];
+}
+
 console.log();
 if (failures) {
-  console.log(`${RED}${failures} level(s) need attention.${RESET}`);
+  console.log(`${RED}${failures} puzzle(s) need attention.${RESET}`);
   process.exit(1);
 }
-console.log(`${GREEN}All ${LEVELS.length} levels are valid and uniquely solvable.${RESET}`);
+console.log(`${GREEN}All ${LEVELS.length} levels and ${panelCount} manga panels are valid and uniquely solvable.${RESET}`);

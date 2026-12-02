@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { GameScreen } from "@/components/game/game-screen";
 import { PageTransition } from "@/components/page-transition";
-import { getLevel, isUnlocked, toRoman } from "@/content/registry";
+import { getLevel, isUnlocked, LEVELS, toRoman } from "@/content/registry";
 import { loadProgress } from "@/lib/progress";
 
 export async function generateMetadata({ params }: PageProps<"/play/[levelId]">): Promise<Metadata> {
@@ -23,7 +23,12 @@ export default async function PlayPage({ params }: PageProps<"/play/[levelId]">)
 
   return (
     <PageTransition>
-      <GameScreen key={level.id} levelId={level.id} progress={progress[level.id] ?? null} />
+      <GameScreen
+        key={level.id}
+        target={{ kind: "level", id: level.id }}
+        progress={progress[level.id] ?? null}
+        awakened={LEVELS.filter((l) => completed.has(l.id)).map((l) => l.id)}
+      />
     </PageTransition>
   );
 }

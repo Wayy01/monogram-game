@@ -94,6 +94,75 @@
   h1, h2, h3 {
     text-wrap: balance;
   }
+
+  /*
+   * Studio looks (src/content/studio.ts), set as data attributes on <html>
+   * before first paint. Papers swap the ink & paper tokens; accents swap the
+   * one spot colour. Illustrations use the same tokens (src/content/ink.tsx),
+   * so the art follows along: night ink prints like a negative.
+   */
+  :root[data-paper="kraft"] {
+    --color-paper: #e6d3b3;
+    --color-paper-2: #dbc49f;
+    --color-paper-3: #c9ad86;
+    --color-line: #b99c74;
+    --color-ink: #1d160f;
+    --color-ink-2: #33281c;
+    --color-ink-3: #5b4831;
+    --color-graphite: #87714f;
+    --grid-bg: #ecdcbf;
+  }
+  :root[data-paper="newsprint"] {
+    --color-paper: #e9e9e4;
+    --color-paper-2: #deded8;
+    --color-paper-3: #cbcbc3;
+    --color-line: #bdbdb4;
+    --color-ink: #1b1b1d;
+    --color-ink-2: #2e2e31;
+    --color-ink-3: #55555a;
+    --color-graphite: #85857f;
+    --grid-bg: #f2f2ee;
+  }
+  :root[data-paper="night"] {
+    color-scheme: dark;
+    --color-paper: #1b1917;
+    --color-paper-2: #25221f;
+    --color-paper-3: #332f2a;
+    --color-line: #4a443c;
+    --color-ink: #efe8da;
+    --color-ink-2: #ddd5c6;
+    --color-ink-3: #b2a998;
+    --color-graphite: #857e72;
+    --grid-bg: #211e1b;
+  }
+  :root[data-paper]:not([data-paper="washi"]) .board {
+    --line: var(--color-line);
+    --cross: color-mix(in oklab, var(--color-ink) 62%, var(--color-paper));
+    --clue-done: color-mix(in oklab, var(--color-ink) 32%, var(--color-paper));
+  }
+
+  :root[data-accent="indigo"] { --color-red: #3b4fa3; }
+  :root[data-accent="matcha"] { --color-red: #4e7d35; }
+  :root[data-accent="plum"] { --color-red: #8e3b7c; }
+  :root[data-accent="ochre"] { --color-red: #b57914; }
+  :root[data-accent="sakura"] { --color-red: #d65a86; }
+  :root[data-accent="teal"] { --color-red: #16807f; }
+  :root[data-paper="night"][data-accent="indigo"] { --color-red: #6f84d6; }
+  :root[data-paper="night"][data-accent="plum"] { --color-red: #c070b0; }
+  :root[data-accent]:not([data-accent="vermilion"]),
+  :root[data-paper]:not([data-paper="washi"]) {
+    --color-red-deep: color-mix(in oklab, var(--color-red) 78%, #000);
+    --color-red-wash: color-mix(in oklab, var(--color-red) 22%, var(--color-paper));
+  }
+
+  /* Sleeping familiars: a solid shadow in the ink colour. */
+  .silhouette {
+    filter: brightness(0);
+    opacity: 0.92;
+  }
+  :root[data-paper="night"] .silhouette {
+    filter: brightness(0) invert(0.9);
+  }
   p {
     text-wrap: pretty;
   }
@@ -205,6 +274,11 @@
 @keyframes rise {
   from { opacity: 0; translate: 0 16px; }
   to { opacity: 1; translate: 0 0; }
+}
+@keyframes heart-pop {
+  0% { opacity: 0; translate: 0 0; scale: 0.4; }
+  20% { opacity: 1; scale: 1.15; }
+  100% { opacity: 0; translate: 0 -70px; scale: 0.9; rotate: 12deg; }
 }
 @keyframes stamp-in {
   0% { opacity: 0; scale: 1.9; rotate: -18deg; }

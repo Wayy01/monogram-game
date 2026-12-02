@@ -9,6 +9,11 @@ export default defineLevel({
   difficulty: 5,
   intro: "Two lights bob in the dark, much too close together.",
   lore: "A cat that lives long enough grows a second tail and lights ghost-fires on the tips. Twintail uses them to read at night, and it has read everything twice.",
+  tale: [
+    "A cat that lives long enough grows a second tail. Twintail has lived long enough for three, but it politely declined the third, because two is the right number of reading lamps.",
+    "It has read everything: every book in every library, every letter left on every desk, every page of the Grimoire, twice. The first time for the story. The second time to find the mistakes the author hoped nobody would notice.",
+    "It is very kind about the mistakes and never tells. But if you write something and leave it out overnight, you might find a single neat paw print in the morning, beside the sentence that needed one more look.",
+  ],
   // 30×30
   art: [
     ".............llll..r.......r..",
