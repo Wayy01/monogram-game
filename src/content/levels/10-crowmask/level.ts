@@ -1,0 +1,43 @@
+import { defineLevel } from "../../define-level";
+
+export default defineLevel({
+  id: "crowmask",
+  name: "Crowmask",
+  epithet: "Tengu of Lantern Ridge",
+  chapter: "mistpeak",
+  element: "storm",
+  difficulty: 4,
+  intro: "Black feathers drift up instead of down.",
+  lore: "Crowmasks guard the mountain passes and test travellers with riddles. They are insufferable winners and gracious losers, and they always, always keep score.",
+  // 20×20
+  art: [
+    "....................",
+    ".......www..........",
+    ".......www#.........",
+    ".....#######........",
+    ".....####ww##.......",
+    "....#####w#w#.......",
+    "....#####wwwww......",
+    "....########wwww....",
+    ".....#######.....w..",
+    "......######wwwww...",
+    "......rrrrrrr.......",
+    "....rrrrrrrrrr......",
+    ".....r#rrrrr##......",
+    "....rr#####t##......",
+    "...r#######t.##.....",
+    "..r.#######.t.#.....",
+    "....#######tttt.....",
+    "....#######t.t.t....",
+    ".....######tttt.t...",
+    "......#####tt.t.....",
+  ],
+  palette: {
+    ".": "paper",
+    "#": "ink",
+    r: "red",
+    t: "tone",
+    w: "paper",
+  },
+  illustration: () => import("./illustration"),
+});

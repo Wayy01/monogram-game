@@ -1,0 +1,55 @@
+import { Wordmark } from "@/components/logo";
+import { PageTransition } from "@/components/page-transition";
+import { TitleScene } from "@/components/scenery/title-scene";
+import { SettingsButton } from "@/components/settings-button";
+import { ButtonLink } from "@/components/ui/button";
+import { BookIcon, PlayIcon } from "@/components/ui/icons";
+import { LEVELS } from "@/content/registry";
+import { loadProgress } from "@/lib/progress";
+
+export default async function TitlePage() {
+  const { progress } = await loadProgress();
+  const awakened = LEVELS.filter((l) => progress[l.id]?.completed).length;
+  const started = Object.keys(progress).length > 0;
+
+  return (
+    <PageTransition>
+      <main className="relative flex min-h-dvh flex-col items-center overflow-hidden px-6">
+        <TitleScene />
+
+        <div className="absolute right-4 top-[max(16px,var(--safe-top))] z-10">
+          <SettingsButton />
+        </div>
+
+        <div className="relative z-10 flex flex-1 flex-col items-center justify-center pb-[20vh] pt-14">
+          <div className="animate-[rise_0.8s_var(--ease-out-expo)_both]">
+            <Wordmark />
+          </div>
+          <p className="mt-6 max-w-sm animate-[rise_0.8s_var(--ease-out-expo)_0.12s_both] border-y-2 border-ink bg-paper/85 px-4 py-3 text-center text-[15px] leading-relaxed text-ink-2">
+            Twenty familiars sleep inside unfinished drawings. Solve each pattern, from gentle 5×5 sketches to 30×30 expert scrolls, and ink them awake.
+          </p>
+
+          <nav className="mt-8 flex w-full max-w-xs animate-[rise_0.8s_var(--ease-out-expo)_0.24s_both] flex-col gap-4" aria-label="Main">
+            <ButtonLink href="/map" transitionTypes={["nav-forward"]} variant="red" size="lg" className="w-full">
+              <PlayIcon size={18} /> {started ? "Continue" : "Begin"}
+            </ButtonLink>
+            <ButtonLink href="/grimoire" transitionTypes={["nav-forward"]} variant="paper" size="lg" className="w-full">
+              <BookIcon size={20} /> Grimoire
+            </ButtonLink>
+          </nav>
+
+          <div className="mt-7 flex animate-[rise_0.8s_var(--ease-out-expo)_0.36s_both] flex-col items-center gap-2 bg-paper/80 px-3 py-1.5">
+            <div className="flex flex-wrap justify-center gap-1" aria-hidden>
+              {LEVELS.map((l) => (
+                <span key={l.id} className={`size-2.5 border-[1.5px] border-ink ${progress[l.id]?.completed ? "bg-red" : "bg-paper"}`} />
+              ))}
+            </div>
+            <p className="font-display text-[11px] tracking-[0.2em]">
+              {awakened} / {LEVELS.length} AWAKENED
+            </p>
+          </div>
+        </div>
+      </main>
+    </PageTransition>
+  );
+}

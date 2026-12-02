@@ -1,0 +1,224 @@
+@import "tailwindcss";
+@import "../styles/board.css";
+@import "../styles/art.css";
+@import "../styles/transitions.css";
+
+/* ─────────────────────────────────────────────────────────────
+   INK & PAPER — design tokens
+   Black ink on warm manga paper, one vermilion accent, screentones
+   instead of gradients, hard offset shadows instead of glows.
+   ───────────────────────────────────────────────────────────── */
+@theme {
+  --font-display: var(--font-dela), "Dela Gothic One", system-ui, sans-serif; /* manga cover titles / SFX */
+  --font-brush: var(--font-yuji), "Yuji Syuku", serif; /* brush calligraphy names */
+  --font-sans: var(--font-zen), "Zen Kaku Gothic New", system-ui, sans-serif; /* UI + clue numbers */
+
+  --color-paper: #f7f3ea;
+  --color-paper-2: #eee8da;
+  --color-paper-3: #ded6c3;
+  --color-ink: #161412;
+  --color-ink-2: #2c2926;
+  --color-ink-3: #57524a;
+  --color-graphite: #8b857a;
+  --color-line: #cfc7b6;
+  --color-red: #d23a2f;
+  --color-red-deep: #a4231b;
+  --color-red-wash: #f3d9d2;
+
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-snap: cubic-bezier(0.2, 0.9, 0.1, 1);
+
+  --animate-float: float 5s ease-in-out infinite;
+  --animate-spin-slow: spin 40s linear infinite;
+  --animate-wobble: wobble 2.4s ease-in-out infinite;
+
+  @keyframes float {
+    0%, 100% { translate: 0 0; }
+    50% { translate: 0 -6px; }
+  }
+  @keyframes wobble {
+    0%, 100% { rotate: -2deg; }
+    50% { rotate: 2deg; }
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Base
+   ───────────────────────────────────────────────────────────── */
+@layer base {
+  :root {
+    color-scheme: light;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    /* fine paper grain, tiled */
+    --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.09  0 0 0 0 0.08  0 0 0 0 0.07  0 0 0 0.11 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    /* brush X used for crossed cells (mask) */
+    --brush-x: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><path d='M4.2 3.6C7 6.4 11.8 11.6 16.3 16.6c.4.4-.2 1-.6.6C11.1 12.6 6.6 7.9 3.4 4.6c-.5-.5.3-1.4.8-1z'/><path d='M15.9 3.4c.4-.3 1 .2.7.6-3.4 4.2-7.5 8.6-11.8 12.6-.4.4-1-.2-.6-.6 4-4.2 7.9-8.5 11.7-12.6z'/></svg>");
+    interpolate-size: allow-keywords;
+  }
+
+  html {
+    background: var(--color-paper);
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+    scrollbar-color: var(--color-ink-3) transparent;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--color-paper);
+    background-image: var(--grain);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior-y: none;
+  }
+
+  ::selection {
+    background: var(--color-red);
+    color: var(--color-paper);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-red);
+    outline-offset: 3px;
+  }
+
+  button {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Surfaces
+   ───────────────────────────────────────────────────────────── */
+
+/* A manga panel: paper, inked border. */
+@utility panel {
+  background-color: var(--color-paper);
+  background-image: var(--grain);
+  border: 2.5px solid var(--color-ink);
+  color: var(--color-ink);
+}
+
+/* Comic "pop" — a hard offset ink shadow. */
+@utility pop {
+  box-shadow: 5px 5px 0 var(--color-ink);
+}
+@utility pop-sm {
+  box-shadow: 3px 3px 0 var(--color-ink);
+}
+@utility pop-red {
+  box-shadow: 5px 5px 0 var(--color-red);
+}
+
+/* Screentone dot fills */
+@utility tone {
+  background-image: radial-gradient(circle at center, var(--tone-ink, rgb(22 20 18 / 0.85)) 30%, transparent 33%);
+  background-size: var(--tone-size, 6px) var(--tone-size, 6px);
+}
+@utility tone-fade {
+  background-image: radial-gradient(circle at center, rgb(22 20 18 / 0.8) 30%, transparent 33%);
+  background-size: 6px 6px;
+  mask-image: linear-gradient(to bottom, black, transparent);
+}
+
+/* Speed / focus lines radiating from the centre */
+@utility focus-lines {
+  background: repeating-conic-gradient(from 0deg at 50% 50%, var(--color-ink) 0deg 1.2deg, transparent 1.2deg 7deg);
+  mask-image: radial-gradient(circle at 50% 50%, transparent 24%, black 60%);
+}
+
+/* Big manga cover lettering: ink with a paper outline and hard shadow */
+@utility sfx {
+  font-family: var(--font-display);
+  color: var(--color-ink);
+  -webkit-text-stroke: 0.06em var(--color-paper);
+  paint-order: stroke fill;
+  text-shadow: 0.07em 0.07em 0 var(--color-red);
+  letter-spacing: 0.01em;
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Native <dialog> (enter via @starting-style, exit via allow-discrete)
+   ───────────────────────────────────────────────────────────── */
+.gg-dialog {
+  opacity: 0;
+  translate: 0 18px;
+  rotate: -1deg;
+  scale: 0.96;
+  transition:
+    opacity 0.2s ease,
+    translate 0.35s var(--ease-snap),
+    rotate 0.35s var(--ease-snap),
+    scale 0.35s var(--ease-snap),
+    overlay 0.35s allow-discrete,
+    display 0.35s allow-discrete;
+}
+.gg-dialog[open] {
+  opacity: 1;
+  translate: 0 0;
+  rotate: 0deg;
+  scale: 1;
+}
+@starting-style {
+  .gg-dialog[open] {
+    opacity: 0;
+    translate: 0 18px;
+    rotate: -1deg;
+    scale: 0.96;
+  }
+}
+.gg-dialog::backdrop {
+  background-color: rgb(22 20 18 / 0);
+  transition:
+    background-color 0.25s ease,
+    overlay 0.3s allow-discrete,
+    display 0.3s allow-discrete;
+}
+.gg-dialog[open]::backdrop {
+  background-color: rgb(22 20 18 / 0.55);
+}
+@starting-style {
+  .gg-dialog[open]::backdrop {
+    background-color: rgb(22 20 18 / 0);
+  }
+}
+
+@keyframes rise {
+  from { opacity: 0; translate: 0 16px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes stamp-in {
+  0% { opacity: 0; scale: 1.9; rotate: -18deg; }
+  60% { opacity: 1; scale: 0.92; }
+  100% { opacity: 1; scale: 1; rotate: -8deg; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

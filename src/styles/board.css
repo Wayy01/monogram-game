@@ -1,0 +1,411 @@
+/* ─────────────────────────────────────────────────────────────
+   Nonogram board — ink on paper
+   Layout vars (set inline by <Board/>):
+     --cell  cell size in px      --w / --h  grid size
+   Per-cell vars: --d fx delay
+   ───────────────────────────────────────────────────────────── */
+
+.board {
+  --line: #cfc7b6;
+  --line-strong: var(--color-ink);
+  --cross: #6f695f;
+  --clue: var(--color-ink);
+  --clue-done: #b3ab9b;
+  --clue-size: max(9.5px, calc(var(--cell) * 0.56));
+  position: relative;
+  display: grid;
+  grid-template-columns: auto calc(var(--cell) * var(--w));
+  grid-template-rows: auto calc(var(--cell) * var(--h));
+  padding: calc(var(--cell) * 0.25 + 6px) calc(var(--cell) * 0.35 + 8px) calc(var(--cell) * 0.35 + 8px) calc(var(--cell) * 0.25 + 6px);
+  background-color: var(--color-paper);
+  background-image: var(--grain);
+  border: 3px solid var(--color-ink);
+  box-shadow: 6px 6px 0 var(--color-ink);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Clues ------------------------------------------------------ */
+.clues-cols {
+  grid-area: 1 / 2;
+  display: grid;
+  grid-template-columns: repeat(var(--w), var(--cell));
+  align-items: end;
+  padding-bottom: calc(var(--cell) * 0.16);
+}
+.clues-rows {
+  grid-area: 2 / 1;
+  display: grid;
+  grid-template-rows: repeat(var(--h), var(--cell));
+  padding-right: calc(var(--cell) * 0.22);
+}
+.board-corner {
+  grid-area: 1 / 1;
+}
+/* When zoomed inside a scroller, clues stick to the edges. */
+.board[data-zoomed] .clues-cols {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background-color: var(--color-paper);
+  box-shadow: 0 2px 0 var(--color-ink);
+}
+.board[data-zoomed] .clues-rows {
+  position: sticky;
+  left: 0;
+  z-index: 5;
+  background-color: var(--color-paper);
+  box-shadow: 2px 0 0 var(--color-ink);
+}
+.board[data-zoomed] .board-corner {
+  position: sticky;
+  left: 0;
+  top: 0;
+  z-index: 6;
+  background-color: var(--color-paper);
+}
+
+.clue-line {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: calc(var(--cell) * 0.2);
+  color: var(--clue);
+  font-weight: 900;
+  font-size: var(--clue-size);
+  line-height: 1;
+  position: relative;
+  z-index: 2;
+  transition: background-color 0.2s ease;
+}
+.clues-cols .clue-line {
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: calc(var(--cell) * 0.12);
+}
+/* alternate faint bands every 5 lines help counting on big boards */
+.clues-rows .clue-line:nth-child(10n + 6),
+.clues-rows .clue-line:nth-child(10n + 7),
+.clues-rows .clue-line:nth-child(10n + 8),
+.clues-rows .clue-line:nth-child(10n + 9),
+.clues-rows .clue-line:nth-child(10n + 10),
+.clues-cols .clue-line:nth-child(10n + 6),
+.clues-cols .clue-line:nth-child(10n + 7),
+.clues-cols .clue-line:nth-child(10n + 8),
+.clues-cols .clue-line:nth-child(10n + 9),
+.clues-cols .clue-line:nth-child(10n + 10) {
+  background-color: rgb(22 20 18 / 0.045);
+}
+.clue-num {
+  min-width: 0.62em;
+  text-align: center;
+  transition:
+    color 0.25s ease,
+    opacity 0.25s ease;
+}
+.clue-num[data-done] {
+  color: var(--clue-done);
+}
+.clue-line[data-complete] .clue-num {
+  color: var(--clue-done);
+  opacity: 0.6;
+}
+.clue-line[data-error] .clue-num {
+  color: var(--color-red);
+}
+.clue-line[data-zero] .clue-num {
+  color: var(--clue-done);
+}
+
+/* Grid ------------------------------------------------------- */
+.grid-cells {
+  grid-area: 2 / 2;
+  display: grid;
+  grid-template-columns: repeat(var(--w), var(--cell));
+  grid-template-rows: repeat(var(--h), var(--cell));
+  position: relative;
+  outline: 2.5px solid var(--color-ink);
+  background: #fbf8f1;
+  touch-action: none;
+  cursor: crosshair;
+  z-index: 1;
+}
+
+.cell {
+  position: relative;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.cell[data-ec] { border-right: 1.5px solid var(--line-strong); }
+.cell[data-er] { border-bottom: 1.5px solid var(--line-strong); }
+.cell[data-last-c] { border-right: none; }
+.cell[data-last-r] { border-bottom: none; }
+
+.cell-mark {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+
+/* Filled: a dab of ink with a hand-cut edge */
+.cell[data-v="1"] .cell-mark,
+.cell[data-v="4"] .cell-mark {
+  inset: 6%;
+  background-color: var(--color-ink);
+  border-radius: 9% 16% 11% 18% / 15% 10% 18% 12%;
+  animation: ink-stamp 0.18s var(--ease-snap) both;
+  animation-delay: var(--d, 0ms);
+}
+.cell:nth-child(3n) .cell-mark { border-radius: 16% 9% 18% 11% / 10% 17% 12% 16%; }
+.cell:nth-child(7n + 1) .cell-mark { border-radius: 12% 18% 9% 14% / 18% 12% 16% 9%; }
+
+/* Guided: a wrong cross reveals ink with a red slash */
+.cell[data-v="4"] .cell-mark::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, transparent 44%, var(--color-red) 44% 56%, transparent 56%);
+}
+
+/* Crossed: a brushed X (mask so colour is themeable) */
+.cell[data-v="2"] .cell-mark,
+.cell[data-v="3"] .cell-mark {
+  inset: 14%;
+  background-color: var(--cross);
+  mask: var(--brush-x) center / contain no-repeat;
+  animation: cross-draw 0.2s var(--ease-out-expo) both;
+  animation-delay: var(--d, 0ms);
+}
+.cell[data-v="3"] .cell-mark {
+  background-color: var(--color-red);
+}
+.cell[data-v="3"] {
+  animation: cell-wrong 0.7s ease both;
+}
+
+/* Hint reveal / hint correction flash */
+.cell[data-fx="hint"] {
+  animation: hint-flash 0.9s ease both;
+  animation-delay: var(--d, 0ms);
+}
+.cell[data-fx="fixed"] {
+  animation: fixed-flash 1.1s ease both;
+  animation-delay: var(--d, 0ms);
+}
+
+@keyframes ink-stamp {
+  0% { scale: 1.35; opacity: 0; }
+  100% { scale: 1; opacity: 1; }
+}
+@keyframes cross-draw {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@keyframes cell-wrong {
+  0% { background-color: rgb(210 58 47 / 0.45); }
+  100% { background-color: rgb(210 58 47 / 0.1); }
+}
+@keyframes hint-flash {
+  0% { box-shadow: inset 0 0 0 0 transparent; }
+  30% { box-shadow: inset 0 0 0 calc(var(--cell) * 0.5) rgb(210 58 47 / 0.35); }
+  100% { box-shadow: inset 0 0 0 0 transparent; }
+}
+@keyframes fixed-flash {
+  0%, 60% { background-color: rgb(210 58 47 / 0.5); }
+  100% { background-color: transparent; }
+}
+
+/* Row/column guides: a strip of screentone ------------------- */
+.guide {
+  pointer-events: none;
+  position: relative;
+  z-index: 1;
+}
+.guide-row { grid-area: 2 / 1; }
+.guide-col { grid-area: 1 / 2; }
+.guide > span,
+.grid-cells .guide-in {
+  position: absolute;
+  opacity: 0;
+  background-image: radial-gradient(circle at center, rgb(22 20 18 / 0.2) 28%, transparent 32%);
+  background-size: 5px 5px;
+  transition:
+    opacity 0.15s ease,
+    translate 0.1s var(--ease-out-expo);
+}
+.guide-row > span,
+.grid-cells .guide-in.row {
+  left: 0;
+  right: 0;
+  top: 0;
+  height: var(--cell);
+  translate: 0 calc(var(--hr, 0) * var(--cell));
+}
+.guide-col > span,
+.grid-cells .guide-in.col {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--cell);
+  translate: calc(var(--hc, 0) * var(--cell)) 0;
+}
+.grid-cells .guide-in {
+  z-index: 0;
+}
+.board[data-hover] .guide > span,
+.board[data-hover] .guide-in {
+  opacity: 1;
+}
+.board[data-zoomed] .guide {
+  z-index: 6;
+}
+
+.cursor-ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--cell);
+  height: var(--cell);
+  translate: calc(var(--hc, 0) * var(--cell)) calc(var(--hr, 0) * var(--cell));
+  box-shadow: inset 0 0 0 2.5px var(--color-red);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 3;
+  transition:
+    translate 0.08s var(--ease-out-expo),
+    opacity 0.15s ease;
+}
+.board[data-keyboard] .cursor-ring {
+  opacity: 1;
+}
+
+/* Live run counter while dragging -------------------------------- */
+.stroke-count {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 8;
+  pointer-events: none;
+  translate: calc(var(--sc, 0) * var(--cell) + var(--cell) * 0.5 - 50%) calc(var(--sr, 0) * var(--cell) - 125%);
+  min-width: 2em;
+  padding: 0.25em 0.55em;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-family: var(--font-display);
+  font-size: max(13px, calc(var(--cell) * 0.55));
+  line-height: 1;
+  text-align: center;
+  opacity: 0;
+  scale: 0.6;
+  transition:
+    opacity 0.12s ease,
+    scale 0.15s var(--ease-spring);
+}
+.stroke-count::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  translate: -50% 0;
+  border: 5px solid transparent;
+  border-top-color: var(--color-ink);
+  border-bottom: 0;
+}
+.stroke-count[data-show] {
+  opacity: 1;
+  scale: 1;
+}
+
+/* Completed-line flash: a brush sweep ------------------------------ */
+.line-flash {
+  position: absolute;
+  pointer-events: none;
+  z-index: 4;
+  background: linear-gradient(90deg, transparent, rgb(210 58 47 / 0.55), transparent);
+  background-size: 220% 100%;
+  animation: line-sweep 0.6s var(--ease-out-expo) both;
+}
+.line-flash[data-axis="col"] {
+  background: linear-gradient(180deg, transparent, rgb(210 58 47 / 0.55), transparent);
+  background-size: 100% 220%;
+  animation-name: line-sweep-v;
+}
+.line-flash[data-kind="hint"] {
+  background-image: linear-gradient(90deg, transparent, rgb(22 20 18 / 0.28), transparent);
+}
+.line-flash[data-kind="hint"][data-axis="col"] {
+  background-image: linear-gradient(180deg, transparent, rgb(22 20 18 / 0.28), transparent);
+}
+@keyframes line-sweep {
+  0% { background-position: 160% 0; opacity: 0; }
+  20% { opacity: 1; }
+  100% { background-position: -60% 0; opacity: 0; }
+}
+@keyframes line-sweep-v {
+  0% { background-position: 0 160%; opacity: 0; }
+  20% { opacity: 1; }
+  100% { background-position: 0 -60%; opacity: 0; }
+}
+
+/* Board shake on mistake */
+.board[data-shake] .grid-cells {
+  animation: board-shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+@keyframes board-shake {
+  10%, 90% { translate: -1px 0; }
+  20%, 80% { translate: 2px 0; }
+  30%, 50%, 70% { translate: -4px 0; }
+  40%, 60% { translate: 4px 0; }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Victory: grid lines lift away and the picture is re-inked
+   with smooth brush shapes (see <InkPicture/>).
+   ───────────────────────────────────────────────────────────── */
+.board .reveal {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+  opacity: 0;
+}
+.board[data-won] .reveal {
+  animation: ink-wipe 1.1s var(--ease-in-out-soft) 0.35s both;
+}
+.board[data-won] .clues-cols,
+.board[data-won] .clues-rows {
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+.board[data-won] .grid-cells {
+  cursor: default;
+}
+.board[data-won] .cell {
+  border-color: transparent;
+  transition: border-color 0.4s ease;
+}
+.board[data-won] .cell[data-v="2"] .cell-mark,
+.board[data-won] .cell[data-v="3"] .cell-mark {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.board[data-won] .guide,
+.board[data-won] .guide-in,
+.board[data-won] .cursor-ring {
+  display: none;
+}
+@keyframes ink-wipe {
+  from { opacity: 1; clip-path: inset(0 100% 0 0); }
+  to { opacity: 1; clip-path: inset(0 0 0 0); }
+}
+
+.board[data-lost] .grid-cells {
+  filter: grayscale(1) contrast(0.8);
+  opacity: 0.75;
+  transition:
+    filter 0.5s ease,
+    opacity 0.5s ease;
+}

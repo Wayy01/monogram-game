@@ -1,0 +1,43 @@
+import { defineLevel } from "../../define-level";
+
+export default defineLevel({
+  id: "lampwick",
+  name: "Lampwick",
+  epithet: "The Lantern That Laughs",
+  chapter: "moonshrine",
+  element: "ember",
+  difficulty: 4,
+  intro: "A paper lantern sticks its tongue out at you.",
+  lore: "Lanterns left burning for a hundred years grow an eye and a sense of humour. Lampwick lights the shrine steps for anyone who can tell it a joke it hasn’t heard.",
+  // 20×20
+  art: [
+    ".........##.........",
+    "......########......",
+    "......########......",
+    ".......wwwwww.......",
+    ".....tttttttttt.....",
+    "....wwwwwwwwwwww....",
+    "...wwwwwwwwwwwwww...",
+    "...ttttttt####ttt...",
+    "...wwwwwww##w#www...",
+    "..wwwwwwww####wwww..",
+    "..wwwwwwwww###wwww..",
+    "..www...wwwwwwwwww..",
+    "...www.....wwwwww...",
+    "...tttrr..ttttttt...",
+    "....wwrwwwwwwwww....",
+    ".....rrwwwwwwww.....",
+    "....rrtttttttt......",
+    "...rr..######.......",
+    ".rrr...######.......",
+    ".......######.......",
+  ],
+  palette: {
+    ".": "paper",
+    "#": "ink",
+    r: "red",
+    t: "tone",
+    w: "paper",
+  },
+  illustration: () => import("./illustration"),
+});

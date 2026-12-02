@@ -1,0 +1,1 @@
+ALTER TABLE "level_progress" ADD COLUMN "fewest_hints" smallint;

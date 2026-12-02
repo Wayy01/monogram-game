@@ -1,0 +1,129 @@
+import { describe, expect, it } from "vitest";
+
+import { artToSolution } from "../art";
+import { computeClues } from "../clues";
+import { decodeSnapshot, encodeSnapshot, type PuzzleSpec } from "../engine";
+import { createGameStore, type GameEvent } from "../store";
+import { Cell, type StrokeMode } from "../types";
+
+function spec(art: string[], hearts = 3, hints = 3): PuzzleSpec {
+  const solution = artToSolution(art);
+  return { width: art[0]!.length, height: art.length, solution, clues: computeClues(solution), hearts, hints };
+}
+
+const PLUS = spec([".#.", "###", ".#."]);
+const FILL: StrokeMode = { tool: "fill", action: "set" };
+const CROSS: StrokeMode = { tool: "cross", action: "set" };
+
+describe("guided mode", () => {
+  it("fills correct cells and wins", () => {
+    const store = createGameStore(PLUS, "guided");
+    const events: GameEvent[] = [];
+    store.subscribeEvents((e) => events.push(e));
+    store.getState().paintCells([1, 3, 4, 5, 7], FILL);
+    expect(store.getState().status).toBe("won");
+    expect(events.some((e) => e.type === "won")).toBe(true);
+  });
+
+  it("auto-crosses a completed line", () => {
+    const store = createGameStore(PLUS, "guided");
+    store.getState().paintCells([1], FILL); // row 0 complete
+    const { cells } = store.getState();
+    expect(cells[0]).toBe(Cell.CROSSED);
+    expect(cells[2]).toBe(Cell.CROSSED);
+  });
+
+  it("costs a heart for a wrong fill and stops the stroke", () => {
+    const store = createGameStore(PLUS, "guided");
+    const ok = store.getState().paintCells([0, 1], FILL);
+    expect(ok).toBe(false);
+    const s = store.getState();
+    expect(s.heartsLeft).toBe(2);
+    expect(s.cells[0]).toBe(Cell.WRONG_FILL);
+    expect(s.cells[1]).toBe(Cell.EMPTY);
+  });
+
+  it("loses when hearts run out", () => {
+    const store = createGameStore(spec(["#..", "...", "..#"], 1), "guided");
+    store.getState().paintCells([2], FILL);
+    expect(store.getState().status).toBe("lost");
+  });
+
+  it("a wrong cross reveals the picture cell", () => {
+    const store = createGameStore(PLUS, "guided");
+    store.getState().paintCells([4], CROSS);
+    expect(store.getState().cells[4]).toBe(Cell.WRONG_CROSS);
+  });
+});
+
+describe("classic mode", () => {
+  it("never checks moves and only wins on an exact match", () => {
+    const store = createGameStore(PLUS, "classic", null, { autoCross: false });
+    store.getState().paintCells([0, 1, 3, 4, 5, 7], FILL); // one extra cell
+    expect(store.getState().cells[0]).toBe(Cell.FILLED);
+    expect(store.getState().heartsLeft).toBe(3);
+    expect(store.getState().status).toBe("playing");
+    store.getState().paintCells([0], { tool: "fill", action: "clear" });
+    expect(store.getState().status).toBe("won");
+  });
+
+  it("undoes and redoes whole strokes", () => {
+    const store = createGameStore(PLUS, "classic", null, { autoCross: false });
+    const s = store.getState();
+    s.beginStroke();
+    s.paintCells([3], FILL);
+    s.paintCells([4, 5], FILL);
+    s.endStroke();
+    expect(store.getState().canUndo).toBe(true);
+    store.getState().undo();
+    expect(store.getState().cells.slice(3, 6)).toEqual([Cell.EMPTY, Cell.EMPTY, Cell.EMPTY]);
+    store.getState().redo();
+    expect(store.getState().cells.slice(3, 6)).toEqual([Cell.FILLED, Cell.FILLED, Cell.FILLED]);
+  });
+
+  it("cancelStroke reverts a stroke in progress (pinch)", () => {
+    const store = createGameStore(PLUS, "classic", null, { autoCross: false });
+    const s = store.getState();
+    s.beginStroke();
+    s.paintCells([3, 4], FILL);
+    store.getState().cancelStroke();
+    expect(store.getState().cells[3]).toBe(Cell.EMPTY);
+    expect(store.getState().canUndo).toBe(false);
+  });
+
+  it("hints first erase wrong marks", () => {
+    const store = createGameStore(PLUS, "classic", null, { autoCross: false });
+    store.getState().paintCells([0], FILL);
+    expect(store.getState().requestHint()).toBe(true);
+    expect(store.getState().cells[0]).toBe(Cell.EMPTY);
+    expect(store.getState().hintsUsed).toBe(1);
+  });
+});
+
+describe("hints & saves", () => {
+  it("hints reveal deducible cells", () => {
+    const store = createGameStore(PLUS, "guided");
+    expect(store.getState().requestHint()).toBe(true);
+    expect(store.getState().cells.some((v) => v !== Cell.EMPTY)).toBe(true);
+    expect(store.getState().hintsUsed).toBe(1);
+  });
+
+  it("round-trips a saved game, including mode", () => {
+    const store = createGameStore(PLUS, "classic");
+    store.getState().paintCells([0], FILL);
+    const saved = encodeSnapshot(store.getState());
+    const restored = decodeSnapshot(PLUS, JSON.parse(JSON.stringify(saved)));
+    expect(restored?.mode).toBe("classic");
+    expect(restored?.cells).toEqual(store.getState().cells);
+  });
+
+  it("rejects guided saves that contradict the solution", () => {
+    const store = createGameStore(PLUS, "guided");
+    const saved = encodeSnapshot(store.getState());
+    expect(decodeSnapshot(PLUS, { ...saved, cells: "100000000" })).toBeNull();
+  });
+
+  it("reads v1 saves as guided", () => {
+    expect(decodeSnapshot(PLUS, { v: 1, cells: "010000000", heartsLeft: 3, mistakes: 0, hintsUsed: 0, elapsedMs: 5 })?.mode).toBe("guided");
+  });
+});

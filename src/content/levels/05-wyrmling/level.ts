@@ -1,0 +1,41 @@
+import { defineLevel } from "../../define-level";
+
+export default defineLevel({
+  id: "wyrmling",
+  name: "Wyrmling",
+  epithet: "Heir to the Starfall Hoard",
+  chapter: "whisperwood",
+  element: "astral",
+  difficulty: 3,
+  intro: "A heartbeat echoes inside a stone that fell from the stars.",
+  lore: "Wyrmlings hatch from meteorites and spend their first century hoarding anything that sparkles — mostly buttons. This one has chosen you as its favourite shiny thing.",
+  // 15×15
+  art: [
+    "...H.......H...",
+    "...HH.....HH...",
+    "....DDDDDDD....",
+    "...DDDDDDDDD...",
+    "..DDo.DDDo.DD..",
+    "..DD..DDD..DD..",
+    "..DDDDDDDDDDD..",
+    "WW.DDNDDDNDD.WW",
+    "WWW..DDDDD..WWW",
+    "WWWWDDBBBDDWWWW",
+    "W.WWDDBBBDDWW.W",
+    "...WDDBBBDDW...",
+    "....DDBBBDD....",
+    "...DDDDDDDDD.T.",
+    "..DDD.....DDDT.",
+  ],
+  palette: {
+    ".": "paper",
+    H: "paper",
+    D: "tone",
+    o: "paper",
+    N: "ink",
+    W: "ink",
+    B: "paper",
+    T: "tone-dense",
+  },
+  illustration: () => import("./illustration"),
+});

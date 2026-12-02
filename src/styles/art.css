@@ -1,0 +1,89 @@
+/* ─────────────────────────────────────────────────────────────
+   Shared idle animations for SVG illustrations & scenery.
+   Use these classes inside any illustration; they are disabled when
+   the illustration is rendered with animated={false} (via [data-still])
+   and by prefers-reduced-motion.
+   ───────────────────────────────────────────────────────────── */
+
+.art :is(.a-bob, .a-breathe, .a-blink, .a-sway, .a-sway-r, .a-flicker, .a-flap, .a-flap-r, .a-twinkle, .a-drift, .a-spin, .a-wiggle, .a-glow, .a-swim, .a-fall) {
+  transform-box: fill-box;
+}
+
+.art .a-bob { animation: a-bob 3.6s ease-in-out infinite; }
+.art .a-breathe { transform-origin: 50% 100%; animation: a-breathe 3.6s ease-in-out infinite; }
+.art .a-blink { transform-origin: 50% 50%; animation: a-blink 5s ease-in-out infinite; }
+.art .a-sway { transform-origin: 50% 100%; animation: a-sway 3.2s ease-in-out infinite; }
+.art .a-sway-r { transform-origin: 50% 100%; animation: a-sway 3.2s ease-in-out infinite reverse; }
+.art .a-flicker { transform-origin: 50% 100%; animation: a-flicker 0.9s ease-in-out infinite alternate; }
+.art .a-flap { transform-origin: 100% 60%; animation: a-flap 2.4s ease-in-out infinite; }
+.art .a-flap-r { transform-origin: 0% 60%; animation: a-flap-r 2.4s ease-in-out infinite; }
+.art .a-twinkle { transform-origin: 50% 50%; animation: a-twinkle 2.6s ease-in-out infinite; }
+.art .a-drift { animation: a-drift 6s ease-in-out infinite; }
+.art .a-fall { animation: a-fall 7s linear infinite; }
+.art .a-spin { transform-origin: 50% 50%; animation: a-spin 24s linear infinite; }
+.art .a-wiggle { transform-origin: 50% 100%; animation: a-wiggle 2.2s ease-in-out infinite; }
+.art .a-glow { animation: a-glow 2.8s ease-in-out infinite; }
+.art .a-swim { animation: a-swim 4.8s ease-in-out infinite; }
+
+/* Stagger helpers */
+.art .d1 { animation-delay: -0.4s; }
+.art .d2 { animation-delay: -0.9s; }
+.art .d3 { animation-delay: -1.5s; }
+.art .d4 { animation-delay: -2.1s; }
+.art .d5 { animation-delay: -2.8s; }
+
+.art[data-still] * { animation: none !important; }
+
+@keyframes a-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3%); } }
+@keyframes a-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.02, 0.98); } }
+@keyframes a-blink { 0%, 44%, 50%, 100% { transform: scaleY(1); } 47% { transform: scaleY(0.08); } }
+@keyframes a-sway { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@keyframes a-flicker {
+  0% { transform: scale(1, 1) rotate(-2deg); }
+  50% { transform: scale(0.94, 1.08) rotate(2deg); }
+  100% { transform: scale(1.04, 0.95) rotate(-1deg); }
+}
+@keyframes a-flap { 0%, 100% { transform: rotate(0deg) scaleX(1); } 50% { transform: rotate(-7deg) scaleX(0.92); } }
+@keyframes a-flap-r { 0%, 100% { transform: rotate(0deg) scaleX(1); } 50% { transform: rotate(7deg) scaleX(0.92); } }
+@keyframes a-twinkle { 0%, 100% { opacity: 0.2; transform: scale(0.6) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(20deg); } }
+@keyframes a-drift {
+  0% { transform: translate(0, 0); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translate(8%, -70%); opacity: 0; }
+}
+@keyframes a-fall {
+  0% { transform: translate(0, -20px) rotate(0deg); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: translate(40px, 380px) rotate(320deg); opacity: 0; }
+}
+@keyframes a-spin { to { transform: rotate(360deg); } }
+@keyframes a-wiggle { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(-5deg); } 75% { transform: rotate(5deg); } }
+@keyframes a-glow { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+@keyframes a-swim { 0%, 100% { transform: translate(0, 0) rotate(0deg); } 50% { transform: translate(-2%, 1.5%) rotate(-2deg); } }
+
+/* Falling ink petals / flecks for scenes (HTML) */
+.petals {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.petals i {
+  position: absolute;
+  top: -20px;
+  width: var(--s, 9px);
+  height: calc(var(--s, 9px) * 0.62);
+  border-radius: 80% 0 80% 0;
+  background: var(--c, var(--color-ink));
+  opacity: 0;
+  animation: petal-fall var(--t, 12s) linear infinite;
+  animation-delay: var(--dl, 0s);
+}
+@keyframes petal-fall {
+  0% { opacity: 0; translate: 0 0; rotate: 0deg; }
+  8% { opacity: 0.85; }
+  50% { translate: var(--dx, 40px) 50vh; rotate: 200deg; }
+  92% { opacity: 0.7; }
+  100% { opacity: 0; translate: calc(var(--dx, 40px) * -0.4) 105vh; rotate: 420deg; }
+}

@@ -1,0 +1,57 @@
+/* ─────────────────────────────────────────────────────────────
+   React <ViewTransition> recipes (see Next.js "view transitions" guide)
+   Pages are wrapped in <PageTransition/> and links carry
+   transitionTypes={['nav-forward' | 'nav-back']}.
+   ───────────────────────────────────────────────────────────── */
+
+::view-transition-old(.nav-forward) {
+  --slide-offset: -48px;
+  animation:
+    160ms ease-in both vt-fade reverse,
+    420ms var(--ease-in-out-soft) both vt-slide reverse;
+}
+::view-transition-new(.nav-forward) {
+  --slide-offset: 48px;
+  animation:
+    240ms ease-out 140ms both vt-fade,
+    420ms var(--ease-in-out-soft) both vt-slide;
+}
+::view-transition-old(.nav-back) {
+  --slide-offset: 48px;
+  animation:
+    160ms ease-in both vt-fade reverse,
+    420ms var(--ease-in-out-soft) both vt-slide reverse;
+}
+::view-transition-new(.nav-back) {
+  --slide-offset: -48px;
+  animation:
+    240ms ease-out 140ms both vt-fade,
+    420ms var(--ease-in-out-soft) both vt-slide;
+}
+
+/* Shared element morph (map node → puzzle header, grimoire card → detail) */
+::view-transition-group(.morph) {
+  animation-duration: 480ms;
+  animation-timing-function: var(--ease-out-expo);
+}
+::view-transition-image-pair(.morph) {
+  animation-name: vt-via-blur;
+}
+
+@keyframes vt-fade {
+  from { opacity: 0; filter: blur(4px); }
+  to { opacity: 1; filter: blur(0); }
+}
+@keyframes vt-slide {
+  from { translate: var(--slide-offset) 0; }
+  to { translate: 0 0; }
+}
+@keyframes vt-via-blur {
+  30% { filter: blur(3px); }
+}
+
+/* Keep the root from cross-fading on top of our page transitions */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}

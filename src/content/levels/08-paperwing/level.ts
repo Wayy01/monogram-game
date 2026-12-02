@@ -1,0 +1,43 @@
+import { defineLevel } from "../../define-level";
+
+export default defineLevel({
+  id: "paperwing",
+  name: "Paperwing",
+  epithet: "The Thousandth Fold",
+  chapter: "mistpeak",
+  element: "frost",
+  difficulty: 4,
+  intro: "A folded crane flaps once, testing the wind.",
+  lore: "Fold a thousand paper cranes and one of them wakes up. Paperwings carry wishes over the mountains and never once read them, no matter how badly they want to.",
+  // 20×20
+  art: [
+    "....................",
+    "................t...",
+    "....................",
+    "...............t....",
+    ".rw...........tt....",
+    ".#ww..ww......tt..w.",
+    ".#.w..w.w....tt..w..",
+    "...ww..w.w..ttt.ww..",
+    "....ww..www.tttww...",
+    ".....w..w.wwttww....",
+    ".....ww.wwtttww.....",
+    "......wwwwtttw......",
+    ".....wwwwwtttwt.....",
+    "......wwwwtttt......",
+    "........wwtt........",
+    "....................",
+    "....................",
+    "....................",
+    "...####......####...",
+    "..#...#......#...#..",
+  ],
+  palette: {
+    ".": "paper",
+    "#": "ink",
+    r: "red",
+    t: "tone",
+    w: "paper",
+  },
+  illustration: () => import("./illustration"),
+});
