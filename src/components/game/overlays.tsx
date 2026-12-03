@@ -22,11 +22,13 @@ import { InkPicture } from "../familiar/ink-picture";
 import { StickerBadge } from "../sticker";
 import { Button, ButtonLink } from "../ui/button";
 import { BookIcon, CharmIcon, CharmSeal, DifficultyMarks, DropIcon, HeartGem, MapIcon, PageIcon, PlayIcon, RetryIcon, ScrollIcon, StarGem } from "../ui/icons";
+import { EnvSwatch, type EnvId } from "./environment";
 import type { ResolvedPlay } from "./play-target";
 
 function Backdrop({ children, lines = false }: { children: ReactNode; lines?: boolean }) {
   return (
     <motion.div
+      data-artboard-skip
       className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-paper/80 backdrop-blur-[2px]"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -77,6 +79,11 @@ function IntroHeader({ play }: { play: ResolvedPlay }) {
   );
 }
 
+/**
+ * Charms as cards, each set in its own environment (embers, snow, tide pools…).
+ * Pick one to take along; in the puzzle its familiar waits beside the board
+ * until you drag it on.
+ */
 function CharmPicker({
   charms,
   charm,
@@ -88,109 +95,95 @@ function CharmPicker({
   mode: GameMode;
   onCharm: (id: string | null) => void;
 }) {
-  const [open, setOpen] = useState(false);
   const chosen = charms.find((c) => c.id === charm);
   return (
-    <fieldset className="mt-4 text-left">
+    <fieldset className="mt-4 min-w-0 text-left">
       <legend className="mb-2 font-display text-[11px] tracking-[0.2em] text-ink-3">CHARM</legend>
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => {
-          play("tap");
-          setOpen((o) => !o);
-        }}
-        className="flex w-full items-center gap-3 border-[2.5px] border-ink bg-paper px-3 py-2 text-left transition-colors hover:bg-paper-2 focus-visible:outline-3 focus-visible:outline-red"
-      >
+      <div role="radiogroup" aria-label="Choose a charm" className="-mx-1 flex snap-x gap-2.5 overflow-x-auto px-1 pb-2.5 pt-1">
+        <CharmCard selected={!charm} onSelect={() => onCharm(null)} title="None" label="No charm: solve it on your own and earn stars">
+          <span className="grid size-full place-items-center text-ink-3">
+            <CharmIcon size={26} />
+          </span>
+        </CharmCard>
+        {charms.map((c) => {
+          const blocked = c.charm.guidedOnly && mode === "classic";
+          return (
+            <CharmCard
+              key={c.id}
+              selected={charm === c.id}
+              disabled={blocked}
+              onSelect={() => onCharm(c.id)}
+              env={c.element}
+              title={c.charm.name}
+              glyph={c.elementStyle.glyph}
+              accent={c.elementStyle.accent}
+              label={`${c.charm.name}, from ${c.name}: ${blocked ? "Guided mode only." : c.charm.blurb}`}
+            >
+              <FamiliarArt levelId={c.id} animated={charm === c.id} className="size-full" />
+            </CharmCard>
+          );
+        })}
+      </div>
+      <p className="text-[13px] leading-snug text-ink-3">
         {chosen ? (
           <>
-            <InkPicture level={chosen} framed className="size-9 shrink-0 border-2 border-ink" />
-            <span className="min-w-0 flex-1">
-              <span className="block font-display text-sm">
-                <span style={{ color: chosen.elementStyle.accent }}>{chosen.elementStyle.glyph}</span> {chosen.charm.name}
-              </span>
-              <span className="block truncate text-xs text-ink-3">{chosen.name}</span>
-            </span>
+            <b className="text-ink">{chosen.name}:</b> {chosen.charm.blurb} Drag it onto the board to cast it.{" "}
           </>
-        ) : (
-          <>
-            <span className="grid size-9 shrink-0 place-items-center border-2 border-dashed border-ink/50 text-ink-3">
-              <CharmIcon size={18} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block font-display text-sm">No charm</span>
-              <span className="block text-xs text-ink-3">Take an awakened familiar along for help</span>
-            </span>
-          </>
-        )}
-        <span aria-hidden className={`font-display text-xs transition-transform ${open ? "rotate-180" : ""}`}>
-          ▾
-        </span>
-      </button>
-
-      {open && (
-        <div role="radiogroup" aria-label="Choose a charm" className="mt-2 grid max-h-56 grid-cols-1 gap-1.5 overflow-y-auto border-[2.5px] border-ink bg-paper-2 p-1.5">
-          <CharmOption selected={!charm} onSelect={() => (onCharm(null), setOpen(false))} title="No charm" body="Solve it on your own and earn stars." />
-          {charms.map((c) => {
-            const blocked = c.charm.guidedOnly && mode === "classic";
-            return (
-              <CharmOption
-                key={c.id}
-                selected={charm === c.id}
-                disabled={blocked}
-                onSelect={() => (onCharm(c.id), setOpen(false))}
-                title={`${c.elementStyle.glyph} ${c.charm.name}`}
-                accent={c.elementStyle.accent}
-                body={`${c.name}: ${c.charm.blurb}`}
-                thumb={<InkPicture level={c} framed className="size-8 shrink-0 border-2 border-ink" />}
-              />
-            );
-          })}
-        </div>
-      )}
-      <p className="mt-2 text-[13px] leading-snug text-ink-3">
-        {chosen ? chosen.charm.blurb + " " : ""}Charmed clears earn a seal instead of stars.
+        ) : null}
+        Charmed clears earn a seal instead of stars.
       </p>
     </fieldset>
   );
 }
 
-function CharmOption({
+function CharmCard({
   selected,
   disabled = false,
   onSelect,
+  env,
   title,
-  body,
+  glyph,
   accent,
-  thumb,
+  label,
+  children,
 }: {
   selected: boolean;
   disabled?: boolean;
   onSelect: () => void;
+  env?: EnvId;
   title: string;
-  body: string;
+  glyph?: string;
   accent?: string;
-  thumb?: ReactNode;
+  label: string;
+  children: ReactNode;
 }) {
   return (
     <button
       type="button"
       role="radio"
       aria-checked={selected}
+      aria-label={label}
+      title={label}
       disabled={disabled}
       onClick={() => {
         play("tap");
         onSelect();
       }}
-      className={`flex items-center gap-2.5 border-2 px-2 py-1.5 text-left transition-colors disabled:opacity-40 ${selected ? "border-ink bg-ink text-paper" : "border-transparent bg-paper hover:border-ink"}`}
+      className={`relative flex w-[96px] shrink-0 snap-start flex-col items-center overflow-hidden border-[2.5px] border-ink bg-paper pb-1.5 transition-[translate,box-shadow] duration-150 disabled:opacity-40 ${
+        selected ? "-translate-y-1 shadow-[4px_4px_0_var(--color-red)]" : "shadow-[3px_3px_0_var(--color-ink)] hover:-translate-y-0.5"
+      }`}
     >
-      {thumb}
-      <span className="min-w-0 flex-1">
-        <span className="block font-display text-[13px]" style={!selected && accent ? { color: accent } : undefined}>
-          {title}
-        </span>
-        <span className={`block text-xs leading-snug ${selected ? "text-paper/75" : "text-ink-3"}`}>{disabled ? "Guided mode only." : body}</span>
+      {env && <EnvSwatch env={env} seed={title.length} />}
+      <span className="relative mt-1.5 size-14">{children}</span>
+      <span className="relative mt-0.5 line-clamp-2 min-h-[2.3em] max-w-full px-1 text-center font-display text-[10px] leading-tight">
+        {glyph && <span style={{ color: accent }}>{glyph} </span>}
+        {title}
       </span>
+      {selected && (
+        <span aria-hidden className="absolute right-1 top-1 grid size-4 place-items-center rounded-full border-2 border-ink bg-red text-[9px] font-black text-paper">
+          ✓
+        </span>
+      )}
     </button>
   );
 }

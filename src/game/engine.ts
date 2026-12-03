@@ -24,6 +24,12 @@ export interface GameSnapshot {
   elapsedMs: number;
   /** Id of the familiar charm in play (opaque to the engine), or null. */
   charm: string | null;
+  /**
+   * Whether the charm's board gift has been given. Board-changing charms wait
+   * until the player drops the familiar onto the board; bonus charms (and
+   * boards without a charm) count as cast from the start.
+   */
+  charmCast: boolean;
 }
 
 export interface SavedGame {
@@ -37,6 +43,8 @@ export interface SavedGame {
   elapsedMs: number;
   /** Familiar charm id, when one was used. */
   charm?: string;
+  /** Present (false) only while a charm is still waiting to be dropped on the board. */
+  cast?: false;
 }
 
 const CHARM_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -50,6 +58,7 @@ export function newSnapshot(spec: PuzzleSpec, mode: GameMode, charm: string | nu
     hintsUsed: 0,
     elapsedMs: 0,
     charm,
+    charmCast: true,
   };
 }
 
@@ -63,6 +72,7 @@ export function encodeSnapshot(s: GameSnapshot): SavedGame {
     hintsUsed: s.hintsUsed,
     elapsedMs: Math.round(s.elapsedMs),
     ...(s.charm ? { charm: s.charm } : {}),
+    ...(s.charm && !s.charmCast ? { cast: false as const } : {}),
   };
 }
 
@@ -86,6 +96,7 @@ export function decodeSnapshot(spec: PuzzleSpec, saved: unknown): GameSnapshot |
     if (!consistent) return null;
   }
   const clamp = (n: unknown, max: number) => (typeof n === "number" && Number.isFinite(n) ? Math.min(Math.max(0, n), max) : 0);
+  const charm = typeof s.charm === "string" && s.charm.length <= 64 && CHARM_ID.test(s.charm) ? s.charm : null;
   return {
     mode,
     cells,
@@ -93,7 +104,9 @@ export function decodeSnapshot(spec: PuzzleSpec, saved: unknown): GameSnapshot |
     mistakes: clamp(s.mistakes, 999),
     hintsUsed: clamp(s.hintsUsed, 999),
     elapsedMs: clamp(s.elapsedMs, 1000 * 60 * 60 * 24),
-    charm: typeof s.charm === "string" && s.charm.length <= 64 && CHARM_ID.test(s.charm) ? s.charm : null,
+    charm,
+    // Saves from before drag-to-cast had the gift applied when the board started.
+    charmCast: !(charm && (s as { cast?: unknown }).cast === false),
   };
 }
 

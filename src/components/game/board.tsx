@@ -11,25 +11,11 @@ import { useSettings } from "@/lib/settings";
 
 import { InkPicture } from "../familiar/ink-picture";
 
-/* ── sizing ──────────────────────────────────────────────────────── */
-
-function clueUnits(clues: readonly number[]): number {
-  if (clues.length === 0) return 0.6;
-  return clues.reduce((sum, n) => sum + (n >= 10 ? 0.66 : 0.36) + 0.2, 0.3);
-}
-
-export const MAX_CELL = 44;
-export const ZOOM_CELL = 30;
-
-/** Largest cell size that fits the whole board (clues included) into the box. */
-export function fitCellSize(level: Puzzle, box: { width: number; height: number }) {
-  const rowUnits = Math.max(...level.clues.rows.map(clueUnits));
-  const colUnits = Math.max(...level.clues.cols.map((c) => Math.max(1, c.length) * 0.68 + 0.25));
-  // board padding ≈ 0.6 cell + ~30px; border/shadow ≈ 12px
-  const byW = (box.width - 12 - 30) / (level.width + rowUnits + 0.6);
-  const byH = (box.height - 12 - 30) / (level.height + colUnits + 0.6);
-  return Math.max(8, Math.min(MAX_CELL, Math.floor(Math.min(byW, byH))));
-}
+/**
+ * The board is drawn at one fixed cell size and lives on the artboard, which
+ * pans and zooms it as a whole (clues included), so it never re-lays out.
+ */
+export const BOARD_CELL = 34;
 
 /* ── cells ───────────────────────────────────────────────────────── */
 
@@ -123,52 +109,29 @@ interface Stroke {
   mode: StrokeMode;
 }
 
-interface Pinch {
-  startDist: number;
-  startCell: number;
-  /** content point (scroll coords, at startCell scale) under the starting midpoint */
-  anchorX: number;
-  anchorY: number;
-}
-
 export function Board({
   level,
   store,
-  cell,
-  zoomed,
   boardRef,
-  stageRef,
-  minCell,
-  onCellChange,
+  dropStrokeRef,
   onAnnounce,
 }: {
   level: Puzzle;
   store: GameStoreApi;
-  cell: number;
-  zoomed: boolean;
   boardRef: React.RefObject<HTMLDivElement | null>;
-  stageRef: React.RefObject<HTMLDivElement | null>;
-  /** smallest cell size (the "fit" size) */
-  minCell: number;
-  /** Commit a new cell size (pinch end / ctrl-wheel). */
-  onCellChange: (cell: number) => void;
+  /** Filled in by the board: drops the drag in progress (the artboard calls it when a pinch or pan takes over). */
+  dropStrokeRef?: React.RefObject<(() => void) | null>;
   onAnnounce: (text: string) => void;
 }) {
   const { width: w, height: h } = level;
   const gridRef = useRef<HTMLDivElement>(null);
   const counterRef = useRef<HTMLSpanElement>(null);
   const stroke = useRef<Stroke | null>(null);
-  const pointers = useRef(new Map<number, { x: number; y: number }>());
-  const pinch = useRef<Pinch | null>(null);
-  const liveCell = useRef(cell);
+  const pointers = useRef(new Set<number>());
   const [cursor, setCursor] = useState<number>(0);
   const status = useStore(store, (s) => s.status);
   const guides = useSettings((s) => s.guides);
   const showCounter = useSettings((s) => s.counter);
-
-  useEffect(() => {
-    liveCell.current = cell;
-  }, [cell]);
 
   const setGuide = (index: number | null, keyboard = false) => {
     const board = boardRef.current;
@@ -230,47 +193,15 @@ export function Board({
     return button === 2 ? (tool === "fill" ? "cross" : "fill") : tool;
   };
 
-  /* pinch-zoom: resize via the CSS variable directly (no React render), then fix scroll */
-  const applyCell = (next: number, midX: number, midY: number, p: Pinch) => {
-    const board = boardRef.current;
-    const stage = stageRef.current;
-    if (!board || !stage) return;
-    const clamped = Math.max(minCell, Math.min(MAX_CELL, next));
-    liveCell.current = clamped;
-    board.style.setProperty("--cell", `${clamped}px`);
-    if (clamped > minCell + 0.5) board.setAttribute("data-zoomed", "");
-    const k = clamped / p.startCell;
-    const rect = stage.getBoundingClientRect();
-    stage.scrollLeft = p.anchorX * k - (midX - rect.left);
-    stage.scrollTop = p.anchorY * k - (midY - rect.top);
-  };
-
-  const startPinch = () => {
-    const pts = [...pointers.current.values()];
-    const stage = stageRef.current;
-    if (pts.length < 2 || !stage) return;
-    const [a, b] = pts as [{ x: number; y: number }, { x: number; y: number }];
-    const rect = stage.getBoundingClientRect();
-    const midX = (a.x + b.x) / 2;
-    const midY = (a.y + b.y) / 2;
-    pinch.current = {
-      startDist: Math.hypot(a.x - b.x, a.y - b.y) || 1,
-      startCell: liveCell.current,
-      anchorX: stage.scrollLeft + (midX - rect.left),
-      anchorY: stage.scrollTop + (midY - rect.top),
-    };
-  };
-
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (status !== "playing") return;
     if (e.pointerType === "mouse" && e.button !== 0 && e.button !== 2) return;
-    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    pointers.current.add(e.pointerId);
     e.currentTarget.setPointerCapture(e.pointerId);
 
-    // A second finger turns the gesture into pinch/pan and drops the stroke it began.
+    // A second finger turns the gesture into a pinch (the artboard takes it) and drops the stroke it began.
     if (pointers.current.size >= 2) {
       finishStroke(false);
-      startPinch();
       return;
     }
 
@@ -293,17 +224,15 @@ export function Board({
     if (commit) store.getState().commitCells(strokePath(s), s.mode);
     else store.getState().clearPreview();
   };
+  useEffect(() => {
+    if (!dropStrokeRef) return;
+    dropStrokeRef.current = () => finishStroke(false);
+    return () => {
+      dropStrokeRef.current = null;
+    };
+  });
 
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (pointers.current.has(e.pointerId)) pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
-    if (pinch.current && pointers.current.size >= 2) {
-      const [a, b] = [...pointers.current.values()] as [{ x: number; y: number }, { x: number; y: number }];
-      const dist = Math.hypot(a.x - b.x, a.y - b.y);
-      applyCell(pinch.current.startCell * (dist / pinch.current.startDist), (a.x + b.x) / 2, (a.y + b.y) / 2, pinch.current);
-      return;
-    }
-
     const s = stroke.current;
     if (!s || s.pointerId !== e.pointerId) {
       if (e.pointerType === "mouse") setGuide(cellAt(e.clientX, e.clientY, false));
@@ -336,13 +265,6 @@ export function Board({
 
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
     pointers.current.delete(e.pointerId);
-    if (pinch.current) {
-      if (pointers.current.size < 2) {
-        pinch.current = null;
-        onCellChange(liveCell.current);
-      }
-      return;
-    }
     if (stroke.current?.pointerId === e.pointerId) finishStroke(true);
     if (e.pointerType !== "mouse") setGuide(null);
   };
@@ -352,33 +274,6 @@ export function Board({
     if (stroke.current?.pointerId === e.pointerId) finishStroke(false);
     onPointerUp(e);
   };
-
-  /* ctrl + wheel (and trackpad pinch) zooms around the pointer */
-  useEffect(() => {
-    const grid = gridRef.current;
-    const stage = stageRef.current;
-    if (!grid || !stage) return;
-    let commitTimer: ReturnType<typeof setTimeout> | null = null;
-    const onWheel = (e: WheelEvent) => {
-      if (!e.ctrlKey) return;
-      e.preventDefault();
-      const rect = stage.getBoundingClientRect();
-      const p: Pinch = {
-        startDist: 1,
-        startCell: liveCell.current,
-        anchorX: stage.scrollLeft + (e.clientX - rect.left),
-        anchorY: stage.scrollTop + (e.clientY - rect.top),
-      };
-      applyCell(liveCell.current * Math.exp(-e.deltaY * 0.01), e.clientX, e.clientY, p);
-      if (commitTimer) clearTimeout(commitTimer);
-      commitTimer = setTimeout(() => onCellChange(liveCell.current), 200);
-    };
-    grid.addEventListener("wheel", onWheel, { passive: false });
-    return () => {
-      grid.removeEventListener("wheel", onWheel);
-      if (commitTimer) clearTimeout(commitTimer);
-    };
-  });
 
   const describe = (index: number) => {
     const s = store.getState();
@@ -448,8 +343,7 @@ export function Board({
       className="board m-auto"
       data-won={status === "won" ? "" : undefined}
       data-lost={status === "lost" ? "" : undefined}
-      data-zoomed={zoomed ? "" : undefined}
-      style={{ "--cell": `${cell}px`, "--w": w, "--h": h } as CSSProperties}
+      style={{ "--cell": `${BOARD_CELL}px`, "--w": w, "--h": h } as CSSProperties}
     >
       <div className="board-corner" aria-hidden />
       <div className="guide guide-row" aria-hidden>
@@ -475,7 +369,7 @@ export function Board({
         className="grid-cells"
         role="application"
         aria-roledescription="nonogram board"
-        aria-label={`${w} by ${h} puzzle. Arrow keys move, Space uses the current tool, F fills, X marks, H hint, T switches tool, Ctrl+Z undo, Shift+R restarts.`}
+        aria-label={`${w} by ${h} puzzle. Arrow keys move, Space uses the current tool, F fills, X marks, H hint, T switches tool, Ctrl+Z undo, Shift+R restarts, plus and minus zoom.`}
         tabIndex={0}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}

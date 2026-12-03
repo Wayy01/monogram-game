@@ -26,13 +26,18 @@ const steps = [
   },
   {
     title: "Ink it",
-    body: "Tap or drag to fill. A drag locks to its row or column and shows how many cells you've covered.",
+    body: "Tap or drag to fill. A drag locks to its row or column, counts the cells, and only inks them when you let go, so you can drag back if you went too far.",
     demo: <MiniRow clue="4" cells=".####" />,
   },
   {
     title: "Mark the blanks",
     body: "Switch to MARK to cross out squares you know are empty. Finished lines cross themselves out.",
     demo: <MiniRow clue="2" cells="xx##x" />,
+  },
+  {
+    title: "Move around the paper",
+    body: "The board sits on an endless sheet. Scroll (or drag the empty paper) to move it, Ctrl + scroll or pinch to zoom, 0 to fit it back.",
+    demo: <MiniRow clue="5" cells="#####" />,
   },
   {
     title: "Classic or Guided",
@@ -61,7 +66,7 @@ export function HowToPlay() {
         </li>
       ))}
       <li className="border-2 border-ink bg-ink p-3 text-center text-sm text-paper">
-        Shortcuts: <b>arrows</b> move · <b>Space</b> use tool · <b>F</b>/<b>X</b> fill/mark · <b>T</b> switch · <b>H</b> hint · <b>Z</b> zoom · <b>Ctrl+Z</b> undo · <b>Shift+R</b> restart · right-click marks · pinch to zoom on phones
+        Shortcuts: <b>arrows</b> move · <b>Space</b> use tool · <b>F</b>/<b>X</b> fill/mark · <b>T</b> switch · <b>H</b> hint · <b>Z</b> zoom · <b>+</b>/<b>−</b>/<b>0</b> zoom in, out, fit · <b>Ctrl+Z</b> undo · <b>Shift+R</b> restart · right-click marks · middle-drag pans
       </li>
     </ol>
   );

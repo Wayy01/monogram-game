@@ -1,8 +1,9 @@
 import type { PuzzleSpec } from "./engine";
 
 /**
- * What a familiar charm does to a puzzle. Board effects are applied when the
- * board is (re)started; bonuses are folded into the puzzle spec.
+ * What a familiar charm does to a puzzle. Board effects wait until the player
+ * drops the familiar onto the board (`castCharm` in the store); bonuses are
+ * folded into the puzzle spec from the start.
  *
  *  - row / column / twin  ink the fullest row, column, or both
  *  - blanks               cross the blank cells of the emptiest row and column

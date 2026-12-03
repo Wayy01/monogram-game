@@ -1,0 +1,226 @@
+/* ─────────────────────────────────────────────────────────────
+   The play screen's artboard: dotted paper the board sits on,
+   the environment around it, and the charm familiar's token.
+   ───────────────────────────────────────────────────────────── */
+
+.artboard {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  background-color: var(--color-paper);
+}
+.artboard[data-panning],
+.artboard[data-panning] * {
+  cursor: grabbing !important;
+}
+
+/* A screentone dot grid; its spacing and offset follow the camera (set inline). */
+.artboard-dots {
+  background-image: radial-gradient(circle, color-mix(in oklab, var(--color-ink) 24%, transparent) 1px, transparent 1.4px);
+  background-size: 26px 26px;
+}
+
+.artboard-world {
+  transform-origin: 0 0;
+  opacity: 0;
+}
+.artboard-world[data-placed] {
+  opacity: 1;
+  transition: opacity 0.25s ease;
+}
+
+/* Ambient particles ---------------------------------------------- */
+.ambience-p {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--sz);
+  height: var(--sz);
+  color: inherit;
+  opacity: 0.5;
+  animation-duration: var(--d);
+  animation-delay: var(--delay);
+  animation-iteration-count: infinite;
+  animation-timing-function: linear;
+}
+.ambience {
+  color: var(--color-ink);
+}
+.ambience-p.m-fall {
+  top: -8%;
+  animation-name: amb-fall;
+}
+.ambience-p.m-rise {
+  top: 104%;
+  animation-name: amb-rise;
+}
+.ambience-p.m-drift {
+  left: -12%;
+  animation-name: amb-drift;
+  opacity: 0.4;
+}
+.ambience-p.m-twinkle {
+  animation-name: amb-twinkle;
+  animation-timing-function: ease-in-out;
+}
+.ambience-p.m-rain {
+  top: -10%;
+  animation-name: amb-rain;
+  opacity: 0.35;
+}
+@keyframes amb-fall {
+  from { translate: 0 0; rotate: var(--rot); }
+  50% { translate: var(--sway) 56vh; }
+  to { translate: 0 116vh; rotate: calc(var(--rot) + 220deg); }
+}
+@keyframes amb-rise {
+  0% { translate: 0 0; opacity: 0; }
+  12% { opacity: 0.55; }
+  50% { translate: var(--sway) -56vh; }
+  88% { opacity: 0.45; }
+  100% { translate: 0 -114vh; opacity: 0; }
+}
+@keyframes amb-drift {
+  from { translate: 0 0; }
+  50% { translate: 62vw var(--sway); }
+  to { translate: 126vw 0; }
+}
+@keyframes amb-twinkle {
+  0%, 100% { opacity: 0.12; scale: 0.55; }
+  50% { opacity: 0.7; scale: 1; }
+}
+@keyframes amb-rain {
+  from { translate: 0 0; }
+  to { translate: -14vh 118vh; }
+}
+
+/* The board while the charm familiar hovers over it, ready to be dropped. */
+.board[data-charm-over] {
+  outline: 4px dashed var(--color-red);
+  outline-offset: 10px;
+}
+
+/* The charm token --------------------------------------------------- */
+.charm-token {
+  --size: 120px;
+  z-index: 8;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+  font-size: calc(var(--size) * 0.14);
+  transition:
+    left 0.6s var(--ease-spring),
+    top 0.6s var(--ease-spring),
+    scale 0.2s var(--ease-spring);
+  outline: none;
+}
+.charm-token:hover {
+  scale: 1.05;
+}
+.charm-token:focus-visible .charm-token-disc {
+  outline: 3px solid var(--color-red);
+  outline-offset: 3px;
+}
+.charm-token[data-dragging] {
+  cursor: grabbing;
+  scale: 1.12;
+  rotate: -6deg;
+  transition: scale 0.2s var(--ease-spring);
+  z-index: 12;
+}
+.charm-token[data-over] {
+  scale: 1.2;
+  rotate: 8deg;
+}
+.charm-token-ring,
+.charm-token-disc,
+.charm-token-art {
+  position: absolute;
+  border-radius: 50%;
+}
+.charm-token-ring {
+  inset: 0;
+  border: calc(var(--size) * 0.035) dashed var(--accent);
+  animation: charm-ring 16s linear infinite;
+}
+.charm-token:not([data-waiting]) .charm-token-ring {
+  border-style: solid;
+  animation: none;
+  opacity: 0.7;
+}
+.charm-token-disc {
+  inset: 9%;
+  background-color: color-mix(in oklab, var(--wash) 75%, var(--color-paper));
+  background-image: radial-gradient(circle, color-mix(in oklab, var(--accent) 30%, transparent) 1px, transparent 1.6px);
+  background-size: 7px 7px;
+  border: 3px solid var(--color-ink);
+  box-shadow: 4px 4px 0 var(--color-ink);
+}
+.charm-token[data-waiting] .charm-token-disc {
+  animation: charm-beckon 1.6s ease-in-out infinite;
+}
+.charm-token-art {
+  inset: 12% 12% 16%;
+  overflow: visible;
+  pointer-events: none;
+}
+.charm-token-badge {
+  position: absolute;
+  right: -2%;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 32%;
+  height: 32%;
+  border-radius: 50%;
+  border: 2.5px solid var(--color-ink);
+  background: var(--accent);
+  color: var(--color-paper);
+  font-size: calc(var(--size) * 0.15);
+  line-height: 1;
+  pointer-events: none;
+}
+/* Beside the token (above it would slide under the header). */
+.charm-token-bubble {
+  position: absolute;
+  left: calc(100% + 0.6em);
+  top: 50%;
+  transform: translateY(-50%); /* the rise animation moves "translate", so centring uses transform */
+  white-space: nowrap;
+  border: 2px solid var(--color-ink);
+  border-radius: 1em;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  padding: 0.3em 0.75em;
+  font-weight: 800;
+  line-height: 1.2;
+  box-shadow: 2px 2px 0 var(--color-ink);
+  pointer-events: none;
+  animation: rise 0.3s var(--ease-out-expo) both;
+}
+@keyframes charm-ring {
+  to { rotate: 360deg; }
+}
+@keyframes charm-beckon {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -5%; }
+}
+
+/* The burst where a charm lands */
+.charm-burst {
+  z-index: 9;
+  width: 140px;
+  height: 140px;
+  translate: -50% -50%;
+}
+.charm-burst-star {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: charm-burst 0.95s var(--ease-out-expo) both;
+}
+@keyframes charm-burst {
+  0% { scale: 0.2; opacity: 0; translate: 0 0; }
+  25% { opacity: 1; }
+  100% { scale: 1.3; opacity: 0; }
+}

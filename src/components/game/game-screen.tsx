@@ -6,7 +6,7 @@ import { useStore } from "zustand";
 
 import { completeLevelAction, saveGameAction } from "@/app/actions";
 import { withCharm } from "@/content/charms";
-import { getLevel, LEVELS, type Level, type Panel } from "@/content/registry";
+import { getChapter, getLevel, LEVELS, type Level, type Panel } from "@/content/registry";
 import { decodeSnapshot, encodeSnapshot, type GameSnapshot } from "@/game/engine";
 import { createGameStore } from "@/game/store";
 import type { GameMode } from "@/game/types";
@@ -21,12 +21,15 @@ import { SettingsButton } from "../settings-button";
 import { Button, IconLink } from "../ui/button";
 import { Dialog } from "../ui/dialog";
 import { BackIcon, DifficultyMarks } from "../ui/icons";
-import { Board, fitCellSize, MAX_CELL, ZOOM_CELL } from "./board";
+import { Artboard, type ArtboardApi, type Rect } from "./artboard";
+import { Board } from "./board";
+import { charmPerch, CharmToken } from "./charm-token";
 import { Companion, pickCompanion } from "./companion";
+import { Ambience, SceneryLayer, type EnvId } from "./environment";
 import { Hearts, InkCount, Timer } from "./hud";
 import { DefeatCard, IntroCard, VictoryCard } from "./overlays";
 import { allowsCharms, backHref, playLabel, playTitle, resolvePlay, type PlayTarget, type ResolvedPlay } from "./play-target";
-import { Toolbar } from "./toolbar";
+import { Toolbar, ZoomIsland } from "./toolbar";
 
 const SAVE_DEBOUNCE_MS = 800;
 
@@ -85,13 +88,16 @@ export function GameScreen({
   const mode = useStore(store, (s) => s.mode);
   const charmId = useStore(store, (s) => s.charm);
   const charm = charmFamiliar(p, charmId);
-  // The charm's familiar comes along in person; otherwise your chosen (or newest) friend.
-  const companion = companionOn ? (charm ?? pickCompanion(chosenCompanion, awakened, LEVELS)) : null;
+  // Your chosen (or newest) friend keeps you company; a charm's familiar sits on the artboard itself.
+  const picked = companionOn ? pickCompanion(chosenCompanion, awakened, LEVELS) : null;
+  const companion = picked && picked.id !== charm?.id ? picked : null;
 
-  const stageRef = useRef<HTMLDivElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
-  const [fitCell, setFitCell] = useState(0);
-  const [cellOverride, setCellOverride] = useState<number | null>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const footerRef = useRef<HTMLElement>(null);
+  const artboardRef = useRef<ArtboardApi | null>(null);
+  const dropStrokeRef = useRef<(() => void) | null>(null);
+  const [boardSize, setBoardSize] = useState<{ w: number; h: number } | null>(null);
   const [announce, setAnnounce] = useState("");
   const [showVictory, setShowVictory] = useState(false);
   const [result, setResult] = useState<CompletionResult | null>(null);
@@ -106,9 +112,18 @@ export function GameScreen({
     [p, awakened, puzzle.id],
   );
 
-  const cell = Math.max(fitCell, cellOverride ?? fitCell);
-  const zoomed = cell > fitCell + 0.5;
-  const zoomable = fitCell > 0 && (fitCell < 26 || puzzle.width >= 20);
+  // Where the board sits: a charm brings its element's world, otherwise the chapter's scenery (the daily is an ink-splashed sheet).
+  const chapterId = p.kind === "level" ? p.level.chapter : p.kind === "panel" ? p.page.chapter : null;
+  const env: EnvId = charm?.element ?? (chapterId ? getChapter(chapterId)?.scenery : undefined) ?? "inkblot";
+  const envSeed = useMemo(() => [...puzzle.id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7), [puzzle.id]);
+
+  // "Fit" frames the board, plus the charm token's perch above it when a charm is along.
+  const fitRect = useMemo<Rect | null>(() => {
+    if (!boardSize) return null;
+    if (!charm) return { x: 0, y: 0, w: boardSize.w, h: boardSize.h };
+    const perch = charmPerch(boardSize.w, boardSize.h);
+    return { x: 0, y: perch.y, w: Math.max(boardSize.w, perch.size), h: boardSize.h - perch.y };
+  }, [boardSize, charm]);
 
   // Read by the win handler without restarting the event subscription below.
   const companionRef = useRef<string | null>(null);
@@ -117,16 +132,16 @@ export function GameScreen({
     companionRef.current = companionId;
   }, [companionId]);
 
-  /* Fit the board to the available stage. */
+  /* The board's own size (world units: it is drawn at one fixed cell size and the artboard scales it). */
   useLayoutEffect(() => {
-    const el = stageRef.current;
+    const el = boardRef.current;
     if (!el) return;
-    const measure = () => setFitCell(fitCellSize(puzzle, el.getBoundingClientRect()));
+    const measure = () => setBoardSize((prev) => (prev && prev.w === el.offsetWidth && prev.h === el.offsetHeight ? prev : { w: el.offsetWidth, h: el.offsetHeight }));
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [puzzle]);
+  }, [generation]);
 
   useEffect(() => {
     if (p.kind === "level") preloadFamiliar(p.level.id);
@@ -141,7 +156,6 @@ export function GameScreen({
     const onWin = () => {
       const s = store.getState();
       setResult(null);
-      setCellOverride(null);
       setFinal({ timeMs: s.elapsedMs, mistakes: s.mistakes, hintsUsed: s.hintsUsed });
       if (p.kind === "panel") setSolved((prev) => new Set(prev).add(puzzle.id));
       completeLevelAction(puzzle.id, {
@@ -164,7 +178,8 @@ export function GameScreen({
           haptic("win");
         }, 250),
       );
-      // Reveal the card once the picture has been re-inked.
+      // Step back so the whole picture is in view while it's re-inked, then reveal the card.
+      artboardRef.current?.fit();
       timers.push(setTimeout(() => setShowVictory(true), 1900));
     };
 
@@ -204,6 +219,9 @@ export function GameScreen({
         case "lines":
           play("line", e.lines);
           haptic("line");
+          break;
+        case "charm":
+          setAnnounce(`The charm inked ${e.cells} ${e.cells === 1 ? "cell" : "cells"}.`);
           break;
         case "hint":
           play("hint");
@@ -274,10 +292,6 @@ export function GameScreen({
     setAnnounce(st.mode === "classic" ? "Puzzle reset. Undo to bring your board back." : "Puzzle reset.");
   };
 
-  const toggleZoom = () => {
-    play("tap");
-    setCellOverride(zoomed ? null : Math.min(MAX_CELL, Math.max(ZOOM_CELL, Math.round(fitCell * 1.7))));
-  };
 
   /* Keyboard shortcuts outside the grid. */
   useEffect(() => {
@@ -305,7 +319,10 @@ export function GameScreen({
       else if (key === "t") {
         st.toggleTool();
         play("tap");
-      } else if (key === "z" && zoomable) toggleZoom();
+      } else if (key === "z") artboardRef.current?.toggle();
+      else if (key === "+" || key === "=") artboardRef.current?.zoomBy(1.3);
+      else if (key === "-" || key === "_") artboardRef.current?.zoomBy(1 / 1.3);
+      else if (key === "0") artboardRef.current?.fit();
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
@@ -348,63 +365,59 @@ export function GameScreen({
   const label = playLabel(p);
 
   return (
-    <div className="relative flex h-dvh flex-col overflow-hidden">
-      {/* Header */}
-      <header className="relative z-10 mx-auto flex w-full max-w-3xl items-center gap-2.5 px-3 pt-[max(10px,var(--safe-top))] max-[359px]:gap-1.5 sm:gap-3 sm:px-4">
-        <IconLink href={backHref(p)} transitionTypes={["nav-back"]} label={p.kind === "panel" ? "Back to the page" : "Back to map"} className="max-[359px]:size-9">
-          <BackIcon size={22} />
-        </IconLink>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-baseline gap-2">
-            <h1 className="truncate font-display text-lg leading-tight">
-              {status === "won" ? <span className="font-brush text-2xl">{playTitle(p)}</span> : label}
-            </h1>
-            {/* Guided mode's hearts take the room, so the level number and timer keep priority on phones. */}
-            <span className={`shrink-0 font-display text-[11px] text-ink-3 ${mode === "guided" ? "max-[359px]:hidden" : ""}`}>
-              {puzzle.width}×{puzzle.height}
-            </span>
-            <DifficultyMarks value={puzzle.difficulty} size={8} className={`shrink-0 ${mode === "guided" ? "max-[419px]:hidden" : "max-[360px]:hidden"}`} />
-          </div>
-          <div className="mt-1 flex items-center gap-3">
-            <InkCount store={store} compact={mode === "guided"} />
-            <Timer store={store} />
-          </div>
+    <div className="relative h-dvh overflow-hidden">
+      {/* The artboard: the board sits on endless paper in its environment; pan and zoom it like a canvas. */}
+      <Artboard
+        fitRect={fitRect}
+        chromeTop={headerRef}
+        chromeBottom={footerRef}
+        apiRef={artboardRef}
+        onGesture={() => dropStrokeRef.current?.()}
+        ambience={<Ambience env={env} seed={envSeed} />}
+      >
+        <div className="absolute left-0 top-0">
+          {boardSize && <SceneryLayer key={env} env={env} bw={boardSize.w} bh={boardSize.h} seed={envSeed} />}
+          <Board key={generation} level={puzzle} store={store} boardRef={boardRef} dropStrokeRef={dropStrokeRef} onAnnounce={setAnnounce} />
+          {charm && boardSize && (
+            <CharmToken key={`${generation}-${charm.id}`} familiar={charm} store={store} boardRef={boardRef} artboard={artboardRef} bw={boardSize.w} bh={boardSize.h} />
+          )}
         </div>
-        {mode === "guided" && <Hearts store={store} />}
-        <SettingsButton className="size-10! max-[359px]:size-9!" onHelp={() => setHelpOpen(true)} />
+      </Artboard>
+
+      {/* Header: floats over the artboard */}
+      <header ref={headerRef} className="pointer-events-none absolute inset-x-0 top-0 z-20 px-2 pt-[max(8px,var(--safe-top))] sm:px-3">
+        <div className="pointer-events-auto mx-auto flex max-w-3xl items-center gap-2.5 border-[2.5px] border-ink bg-paper px-2 py-1.5 shadow-[3px_3px_0_var(--color-ink)] max-[359px]:gap-1.5 sm:gap-3 sm:px-2.5">
+          <IconLink href={backHref(p)} transitionTypes={["nav-back"]} label={p.kind === "panel" ? "Back to the page" : "Back to map"} className="max-[359px]:size-9">
+            <BackIcon size={22} />
+          </IconLink>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-baseline gap-2">
+              <h1 className="truncate font-display text-lg leading-tight">
+                {status === "won" ? <span className="font-brush text-2xl">{playTitle(p)}</span> : label}
+              </h1>
+              {/* Guided mode's hearts take the room, so the level number and timer keep priority on phones. */}
+              <span className={`shrink-0 font-display text-[11px] text-ink-3 ${mode === "guided" ? "max-[359px]:hidden" : ""}`}>
+                {puzzle.width}×{puzzle.height}
+              </span>
+              <DifficultyMarks value={puzzle.difficulty} size={8} className={`shrink-0 ${mode === "guided" ? "max-[419px]:hidden" : "max-[360px]:hidden"}`} />
+            </div>
+            <div className="mt-1 flex items-center gap-3">
+              <InkCount store={store} compact={mode === "guided"} />
+              <Timer store={store} />
+            </div>
+          </div>
+          {mode === "guided" && <Hearts store={store} />}
+          <SettingsButton className="size-10! max-[359px]:size-9!" onHelp={() => setHelpOpen(true)} />
+        </div>
       </header>
 
-      {/* Board stage — becomes a scroller when zoomed */}
-      <main
-        ref={stageRef}
-        className={`relative flex min-h-0 flex-1 px-2 py-3 ${zoomed ? "overflow-auto overscroll-contain" : "items-center justify-center overflow-hidden"}`}
-      >
-        {fitCell > 0 && (
-          <Board
-            key={generation}
-            level={puzzle}
-            store={store}
-            cell={cell}
-            zoomed={zoomed}
-            minCell={fitCell}
-            boardRef={boardRef}
-            stageRef={stageRef}
-            onCellChange={(c) => setCellOverride(c <= fitCell + 0.5 ? null : c)}
-            onAnnounce={setAnnounce}
-          />
-        )}
-      </main>
-
-      {/* Tools */}
-      <footer className="relative z-10 flex flex-col items-center gap-1.5 px-3 pb-[max(14px,var(--safe-bottom))] pt-1">
-        {companion && <Companion key={`${generation}-${companion.id}`} familiar={companion} store={store} charmed={Boolean(charm)} />}
-        {charm && !companion && started && status === "playing" && (
-          <p className="flex items-center gap-1.5 font-display text-[11px] tracking-wide text-ink-3">
-            <span style={{ color: charm.elementStyle.accent }}>{charm.elementStyle.glyph}</span>
-            {charm.charm.name.toUpperCase()} · {charm.name}&apos;s charm
-          </p>
-        )}
-        <Toolbar store={store} zoomable={zoomable} zoomed={zoomed} onToggleZoom={toggleZoom} onRestart={quickReset} />
+      {/* Tools: float over the artboard too */}
+      <footer ref={footerRef} className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-1.5 px-3 pb-[max(14px,var(--safe-bottom))] pt-1">
+        {companion && <Companion key={`${generation}-${companion.id}`} familiar={companion} store={store} />}
+        <div className="pointer-events-auto flex w-full max-w-xl justify-center">
+          <Toolbar store={store} artboard={artboardRef} onRestart={quickReset} />
+        </div>
+        <ZoomIsland artboard={artboardRef} className="pointer-events-auto absolute bottom-[max(14px,var(--safe-bottom))] left-4 max-lg:hidden" />
       </footer>
 
       <p className="sr-only" aria-live="polite">

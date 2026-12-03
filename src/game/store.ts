@@ -27,6 +27,8 @@ export type GameEvent =
   | { type: "mistake"; index: number; heartsLeft: number }
   | { type: "lines"; lines: LineRef[] }
   | { type: "hint"; deduction: LineDeduction | null; fixed: number }
+  /** The charm familiar was dropped on the board and inked its gift. */
+  | { type: "charm"; cells: number }
   /** A drag's preview grew or shrank (nothing is committed yet). */
   | { type: "preview"; tool: Tool; grew: boolean }
   | { type: "undo" }
@@ -93,6 +95,11 @@ export interface GameActions {
   restart(mode?: GameMode): void;
   /** Instant mid-game restart. In classic mode the very next undo brings the old board back. */
   quickReset(): void;
+  /**
+   * Casts the charm: its gift is inked in, rippling out from `origin` (the cell
+   * the familiar was dropped on). Once per board; false if there's nothing to cast.
+   */
+  castCharm(origin?: number): boolean;
 }
 
 export type GameStoreApi = ReturnType<typeof createGameStore>;
@@ -114,6 +121,9 @@ export function createGameStore(
   const listeners = new Set<(e: GameEvent) => void>();
   const emit = (e: GameEvent) => listeners.forEach((l) => l(e));
 
+  /** The charm's gift. Board-changing charms wait to be cast; bonus charms have nothing to place. */
+  const gift = charmReveal(spec, charm?.effect ?? null);
+
   const fresh = (m: GameMode): GameSnapshot & { fx: Record<number, CellFx> } => {
     const snap = newSnapshot(spec, m, charm?.id ?? null);
     const fx: Record<number, CellFx> = {};
@@ -122,18 +132,16 @@ export function createGameStore(
       snap.cells[i] = Cell.CROSSED;
       fx[i] = { kind: "start", delay: 250 + n * 6 };
     });
-    // The charm's gift, inked in after the free crosses.
-    charmReveal(spec, charm?.effect ?? null).forEach(({ index, value }, n) => {
-      if (snap.cells[index] !== Cell.EMPTY) return;
-      snap.cells[index] = value === 1 ? Cell.FILLED : Cell.CROSSED;
-      fx[index] = { kind: "hint", delay: 450 + n * 30 };
-    });
+    snap.charmCast = gift.length === 0;
     return { ...snap, fx };
   };
 
   // A saved game is only resumed if it is still in progress.
   const resumable = Boolean(initial && initial.heartsLeft > 0 && !isSolved(spec, initial.cells, initial.mode));
-  const base = resumable && initial ? { ...initial, cells: [...initial.cells], charm: charm?.id ?? null, fx: {} } : fresh(mode);
+  const base =
+    resumable && initial
+      ? { ...initial, cells: [...initial.cells], charm: charm?.id ?? null, charmCast: initial.charmCast || gift.length === 0, fx: {} }
+      : fresh(mode);
 
   // History lives outside React state; only the flags are published.
   let past: Patch[] = [];
@@ -398,15 +406,40 @@ export function createGameStore(
         const s = get();
         if (s.status !== "playing" || !s.started) return;
         const { mode, cells, heartsLeft, mistakes, hintsUsed, elapsedMs } = s;
-        const keep = { snap: { mode, cells, heartsLeft, mistakes, hintsUsed, elapsedMs, charm: s.charm }, past, future };
+        const keep = { snap: { mode, cells, heartsLeft, mistakes, hintsUsed, elapsedMs, charm: s.charm, charmCast: s.charmCast }, past, future };
         const start = fresh(mode).cells;
-        const touched = hintsUsed > 0 || mistakes > 0 || cells.some((v, i) => v !== start[i]);
+        const touched = hintsUsed > 0 || mistakes > 0 || s.charmCast !== (gift.length === 0) || cells.some((v, i) => v !== start[i]);
         get().restart();
         // Guided mode has no undo, so there is nothing to bring the old board back with.
         if (mode === "classic" && touched) {
           beforeReset = keep;
           publishHistory();
         }
+      },
+
+      castCharm: (origin) => {
+        const s = get();
+        if (!charm || s.charmCast || s.status !== "playing" || !gift.length) return false;
+        const w = spec.width;
+        const o = origin ?? Math.floor(spec.height / 2) * w + Math.floor(w / 2);
+        const cells = [...s.cells] as CellValue[];
+        const changes: Patch = [];
+        const fx: Record<number, CellFx> = {};
+        const touched: number[] = [];
+        for (const { index, value } of gift) {
+          if (cells[index] !== Cell.EMPTY) continue; // the gift never overwrites the player's marks
+          const to = value === 1 ? Cell.FILLED : Cell.CROSSED;
+          changes.push({ i: index, from: cells[index]!, to });
+          cells[index] = to;
+          touched.push(index);
+          const d = Math.hypot(Math.floor(index / w) - Math.floor(o / w), (index % w) - (o % w));
+          fx[index] = { kind: "hint", delay: 80 + Math.round(d * 45) };
+        }
+        // A gift, not a move: it isn't undoable, and it ends any redo trail.
+        future = [];
+        commit(cells, changes, { fx, charmCast: true }, [{ type: "charm", cells: touched.length }], { touched, origin: o });
+        publishHistory();
+        return true;
       },
     };
   });

@@ -34,7 +34,7 @@ const CHEER_EVERY_MS = 4000;
  * finished lines, winces at slips, dozes off when you're idle and cheers
  * when the picture is done. Tap it for a little chirp.
  */
-export function Companion({ familiar, store, charmed }: { familiar: Level; store: GameStoreApi; charmed: boolean }) {
+export function Companion({ familiar, store }: { familiar: Level; store: GameStoreApi }) {
   const voice = VOICES[familiar.id];
   const accessory = useSettings((s) => s.accessories[familiar.id]);
   const [bubble, setBubble] = useState<{ text: string; key: number; sticky?: boolean } | null>(null);
@@ -71,7 +71,7 @@ export function Companion({ familiar, store, charmed }: { familiar: Level; store
     };
     const greet = () => {
       act("hop");
-      say(charmed ? `${familiar.charm.name}, ready!` : voice.greet);
+      say(voice.greet);
       chirp("hello", true);
       resetIdle();
     };
@@ -124,7 +124,7 @@ export function Companion({ familiar, store, charmed }: { familiar: Level; store
       if (hideTimer) clearTimeout(hideTimer);
       if (idleTimer) clearTimeout(idleTimer);
     };
-  }, [store, voice, familiar, charmed]);
+  }, [store, voice, familiar]);
 
   if (!voice) return null;
 
@@ -135,12 +135,13 @@ export function Companion({ familiar, store, charmed }: { familiar: Level; store
   };
 
   return (
-    <div className="flex w-full max-w-xl items-end gap-2 [@media(max-height:640px)]:hidden" aria-live="polite">
+    // Floats over the artboard: only the familiar and its bubble catch the pointer, the gaps let you pan.
+    <div className="pointer-events-none flex w-full max-w-xl items-end gap-2 [@media(max-height:640px)]:hidden" aria-live="polite">
       <button
         type="button"
         onClick={poke}
         aria-label={`${familiar.name}, your companion. Tap to say hi.`}
-        className="relative size-14 shrink-0 rounded-full outline-none focus-visible:outline-3 focus-visible:outline-red"
+        className="pointer-events-auto relative size-14 shrink-0 rounded-full outline-none focus-visible:outline-3 focus-visible:outline-red"
       >
         <motion.span key={mood.key} className="absolute inset-0 block" animate={MOODS[mood.mood]}>
           <FamiliarArt levelId={familiar.id} animated={mood.mood !== "sleep"} className="size-full" />
@@ -161,7 +162,7 @@ export function Companion({ familiar, store, charmed }: { familiar: Level; store
               animate={{ opacity: 1, scale: 1, x: 0 }}
               exit={{ opacity: 0, scale: 0.85 }}
               transition={{ type: "spring", stiffness: 520, damping: 26 }}
-              className="relative mb-2 inline-block max-w-full origin-bottom-left rounded-2xl border-2 border-ink bg-paper px-3 py-1.5 text-[12.5px] font-bold leading-snug text-ink shadow-[2px_2px_0_var(--color-ink)]"
+              className="pointer-events-auto relative mb-2 inline-block max-w-full origin-bottom-left rounded-2xl border-2 border-ink bg-paper px-3 py-1.5 text-[12.5px] font-bold leading-snug text-ink shadow-[2px_2px_0_var(--color-ink)]"
             >
               <span aria-hidden className="absolute -left-[7px] bottom-2 h-3 w-3 rotate-45 border-b-2 border-l-2 border-ink bg-paper" />
               <span className="relative">{bubble.text}</span>

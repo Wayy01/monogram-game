@@ -44,29 +44,6 @@
 .board-corner {
   grid-area: 1 / 1;
 }
-/* When zoomed inside a scroller, clues stick to the edges. */
-.board[data-zoomed] .clues-cols {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  background-color: var(--color-paper);
-  box-shadow: 0 2px 0 var(--color-ink);
-}
-.board[data-zoomed] .clues-rows {
-  position: sticky;
-  left: 0;
-  z-index: 5;
-  background-color: var(--color-paper);
-  box-shadow: 2px 0 0 var(--color-ink);
-}
-.board[data-zoomed] .board-corner {
-  position: sticky;
-  left: 0;
-  top: 0;
-  z-index: 6;
-  background-color: var(--color-paper);
-}
-
 .clue-line {
   display: flex;
   align-items: center;
@@ -295,9 +272,6 @@
 .board[data-hover] .guide > span,
 .board[data-hover] .guide-in {
   opacity: 1;
-}
-.board[data-zoomed] .guide {
-  z-index: 6;
 }
 
 .cursor-ring {

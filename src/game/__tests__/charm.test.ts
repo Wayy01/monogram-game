@@ -73,18 +73,47 @@ describe("charm reveals", () => {
 });
 
 describe("charms in the store", () => {
-  it("applies the reveal on a fresh board, and again after a quick reset", () => {
+  it("waits to be cast, then inks its gift once; a quick reset asks for it again", () => {
     const store = createGameStore(HOUSE, "classic", null, { autoCross: false, charm: { id: "sproutling", effect: "row" } });
     const row = () => store.getState().cells.slice(27, 36);
     const inked = [Cell.CROSSED, ...Array(7).fill(Cell.FILLED), Cell.CROSSED];
-    expect(row()).toEqual(inked);
     expect(store.getState().charm).toBe("sproutling");
+    expect(store.getState().charmCast).toBe(false);
+    expect(row()).not.toEqual(inked);
 
     store.getState().start();
+    expect(store.getState().castCharm(31)).toBe(true);
+    expect(row()).toEqual(inked);
+    expect(store.getState().charmCast).toBe(true);
+    expect(store.getState().castCharm(31)).toBe(false); // once per board
+    expect(store.getState().canUndo).toBe(false); // a gift, not a move
+
     store.getState().paintCells([4], FILL);
     store.getState().quickReset();
+    expect(store.getState().charmCast).toBe(false);
+    expect(row()).not.toEqual(inked);
+    store.getState().undo(); // the old board comes back, gift and all
+    expect(store.getState().charmCast).toBe(true);
     expect(row()).toEqual(inked);
-    expect(store.getState().cells[4]).toBe(Cell.EMPTY);
+  });
+
+  it("bonus charms have nothing to place and count as cast", () => {
+    const store = createGameStore(HOUSE, "guided", null, { charm: { id: "emberfox", effect: "heart" } });
+    expect(store.getState().charmCast).toBe(true);
+    expect(store.getState().castCharm()).toBe(false);
+  });
+
+  it("remembers an uncast charm in the save, and treats old saves as cast", () => {
+    const store = createGameStore(HOUSE, "classic", null, { charm: { id: "sproutling", effect: "row" } });
+    const saved = JSON.parse(JSON.stringify(encodeSnapshot(store.getState())));
+    expect(saved.cast).toBe(false);
+    expect(decodeSnapshot(HOUSE, saved)?.charmCast).toBe(false);
+    const old = { ...saved };
+    delete old.cast;
+    expect(decodeSnapshot(HOUSE, old)?.charmCast).toBe(true);
+    store.getState().start();
+    store.getState().castCharm();
+    expect("cast" in encodeSnapshot(store.getState())).toBe(false);
   });
 
   it("saves the charm id and reads it back", () => {

@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import { useSyncExternalStore, type RefObject } from "react";
 import { useStore } from "zustand";
 
 import type { GameStoreApi } from "@/game/store";
@@ -9,6 +10,51 @@ import { play } from "@/lib/audio";
 import { haptic } from "@/lib/haptics";
 
 import { CrossGlyph, FillGlyph, LanternGlyph, RedoIcon, RetryIcon, UndoIcon, ZoomInIcon, ZoomOutIcon } from "../ui/icons";
+import type { ArtboardApi } from "./artboard";
+
+/** The artboard's zoom relative to "fit" (1 = the whole board fits), kept in sync without re-rendering the screen. */
+function useArtboardZoom(artboard: RefObject<ArtboardApi | null>): number {
+  return useSyncExternalStore(
+    (onChange) => {
+      let off = artboard.current?.subscribe(onChange);
+      // The artboard publishes its camera in an effect; catch up on the next frame if it isn't there yet.
+      const id = off ? 0 : requestAnimationFrame(() => {
+        off = artboard.current?.subscribe(onChange);
+        onChange();
+      });
+      return () => {
+        cancelAnimationFrame(id);
+        off?.();
+      };
+    },
+    () => artboard.current?.getZoom() ?? 1,
+    () => 1,
+  );
+}
+
+/** Excalidraw-style zoom controls for big screens: − 100% +, click the number to fit. */
+export function ZoomIsland({ artboard, className = "" }: { artboard: RefObject<ArtboardApi | null>; className?: string }) {
+  const zoom = useArtboardZoom(artboard);
+  const btn = "grid h-9 w-9 place-items-center font-display text-lg transition-colors hover:bg-paper-2";
+  return (
+    <div className={`flex items-center border-[2.5px] border-ink bg-paper shadow-[3px_3px_0_var(--color-ink)] ${className}`} role="group" aria-label="Zoom">
+      <button type="button" className={btn} onClick={() => artboard.current?.zoomBy(1 / 1.3)} aria-label="Zoom out" title="Zoom out (−)">
+        −
+      </button>
+      <button
+        type="button"
+        className="h-9 min-w-16 border-x-[2.5px] border-ink px-2 font-display text-xs tabular-nums transition-colors hover:bg-paper-2"
+        onClick={() => artboard.current?.fit()}
+        title="Fit the board (0)"
+      >
+        {Math.round(zoom * 100)}%
+      </button>
+      <button type="button" className={btn} onClick={() => artboard.current?.zoomBy(1.3)} aria-label="Zoom in" title="Zoom in (+)">
+        +
+      </button>
+    </div>
+  );
+}
 
 function ToolButton({ tool, active, compact, onSelect }: { tool: Tool; active: boolean; compact: boolean; onSelect: () => void }) {
   return (
@@ -41,18 +87,15 @@ const square =
 
 export function Toolbar({
   store,
-  zoomable,
-  zoomed,
-  onToggleZoom,
+  artboard,
   onRestart,
 }: {
   store: GameStoreApi;
-  zoomable: boolean;
-  zoomed: boolean;
-  onToggleZoom: () => void;
+  artboard: RefObject<ArtboardApi | null>;
   /** Instant restart (no confirmation; in classic mode an undo brings the board back). */
   onRestart: () => void;
 }) {
+  const zoomed = useArtboardZoom(artboard) > 1.04;
   const tool = useStore(store, (s) => s.tool);
   const mode = useStore(store, (s) => s.mode);
   const hintsLeft = useStore(store, (s) => s.spec.hints - s.hintsUsed);
@@ -62,7 +105,7 @@ export function Toolbar({
   const started = useStore(store, (s) => s.started);
 
   // With undo, redo, zoom, hint and restart all showing, phones drop the tool labels.
-  const compact = (mode === "classic" ? 2 : 0) + (zoomable ? 1 : 0) >= 1;
+  const compact = true;
 
   const select = (t: Tool) => {
     if (t === tool) return;
@@ -98,11 +141,19 @@ export function Toolbar({
         </>
       )}
 
-      {zoomable && (
-        <button type="button" className={square} onClick={onToggleZoom} aria-label={zoomed ? "Fit board" : "Zoom in"} aria-pressed={zoomed} title="Zoom (Z) · pinch also works">
-          {zoomed ? <ZoomOutIcon size={22} /> : <ZoomInIcon size={22} />}
-        </button>
-      )}
+      <button
+        type="button"
+        className={square}
+        onClick={() => {
+          play("tap");
+          artboard.current?.toggle();
+        }}
+        aria-label={zoomed ? "Fit board" : "Zoom in"}
+        aria-pressed={zoomed}
+        title="Zoom (Z) · Ctrl + wheel or pinch to zoom, wheel or drag the paper to move"
+      >
+        {zoomed ? <ZoomOutIcon size={22} /> : <ZoomInIcon size={22} />}
+      </button>
 
       <button
         type="button"
