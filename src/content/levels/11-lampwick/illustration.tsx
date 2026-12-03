@@ -37,8 +37,15 @@ export default function LampwickArt({ className = "", animated = true, title = "
           <circle cx="234" cy="174" r="6" fill={PAPER} />
         </g>
         <path d="M190 132L262 140" stroke={INK} strokeWidth="6" strokeLinecap="round" />
-        {/* torn mouth + tongue */}
-        <path d="M96 226L130 236L146 222L172 240L196 226L230 244C214 276 128 280 96 226Z" fill={INK} stroke={INK} strokeWidth="4" strokeLinejoin="round" />
+        {/* the paper has torn into a wide grin, ragged edge for teeth */}
+        <path
+          d="M92 222L110 232L124 222L140 236L156 224L172 238L190 226L206 240L224 230L246 238C236 290 124 300 92 222Z"
+          fill={INK}
+          stroke={INK}
+          strokeWidth="5"
+          strokeLinejoin="round"
+        />
+        <path d="M118 262C140 276 186 280 214 266" fill="none" stroke={PAPER} strokeWidth="3" strokeLinecap="round" opacity="0.5" />
         <g className="a-wiggle" style={{ transformBox: "view-box", transformOrigin: "150px 256px", animationDuration: "1.8s" }}>
           <path d="M140 250C130 290 100 316 64 330C84 306 100 284 112 256Z" fill={RED} stroke={INK} strokeWidth="4.5" strokeLinejoin="round" />
           <path d="M126 262C116 286 100 304 82 318" stroke={INK} strokeWidth="2.5" fill="none" />

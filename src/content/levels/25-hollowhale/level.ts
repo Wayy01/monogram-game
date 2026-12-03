@@ -42,7 +42,7 @@ export default defineLevel({
     ".ppppp..............kkkkk.....",
     ".p.k.k.k.k.k.k.k.k......k.....",
     "..............................",
-    "..............................",
+    "llllllllllllllllllllllllllllll",
     "lll...lll...lll...lll...llll..",
     "...lll...lll...lll...lll...lll",
     "..............................",

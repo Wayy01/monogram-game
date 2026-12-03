@@ -61,3 +61,15 @@ export function satisfiedClues(clues: LineClues, line: readonly (0 | 1 | null)[]
   scan([...line].reverse(), [...idx].reverse());
   return done;
 }
+
+/**
+ * Rows and columns that are filled edge to edge. Every story level offers at
+ * least one, so there is always an obvious first stroke to guide the rest.
+ */
+export function fullLines(clues: Clues): { rows: number[]; cols: number[] } {
+  const width = clues.cols.length;
+  const height = clues.rows.length;
+  const full = (lines: readonly LineClues[], size: number) =>
+    lines.flatMap((c, i) => (c.length === 1 && c[0] === size ? [i] : []));
+  return { rows: full(clues.rows, width), cols: full(clues.cols, height) };
+}

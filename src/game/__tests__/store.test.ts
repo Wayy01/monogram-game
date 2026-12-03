@@ -171,3 +171,68 @@ describe("hints & saves", () => {
     expect(decodeSnapshot(PLUS, { v: 1, cells: "010000000", heartsLeft: 3, mistakes: 0, hintsUsed: 0, elapsedMs: 5 })?.mode).toBe("guided");
   });
 });
+
+describe("drag preview (paint on release)", () => {
+  it("previews a stroke without touching the board, then commits it as one undo step", () => {
+    const store = createGameStore(PLUS, "classic", null, { autoCross: false });
+    store.getState().previewCells([3, 4, 5], FILL);
+    let s = store.getState();
+    expect(s.cells.slice(3, 6)).toEqual([Cell.EMPTY, Cell.EMPTY, Cell.EMPTY]);
+    expect(s.preview?.view.slice(3, 6)).toEqual([Cell.FILLED, Cell.FILLED, Cell.FILLED]);
+    expect(s.preview?.ghost).toEqual({ 3: "paint", 4: "paint", 5: "paint" });
+
+    // Dragging back shrinks the preview; nothing was painted on the way.
+    store.getState().previewCells([3, 4], FILL);
+    expect(store.getState().preview?.view[5]).toBe(Cell.EMPTY);
+    expect(store.getState().canUndo).toBe(false);
+
+    store.getState().commitCells([3, 4], FILL);
+    s = store.getState();
+    expect(s.preview).toBeNull();
+    expect(s.cells.slice(3, 6)).toEqual([Cell.FILLED, Cell.FILLED, Cell.EMPTY]);
+    store.getState().undo();
+    expect(store.getState().cells.slice(3, 5)).toEqual([Cell.EMPTY, Cell.EMPTY]);
+  });
+
+  it("previews the crosses a finished line would get", () => {
+    const store = createGameStore(PLUS, "classic");
+    store.getState().previewCells([1], FILL); // row 0 is just the middle cell
+    const s = store.getState();
+    expect(s.preview?.ghost).toMatchObject({ 0: "auto", 1: "paint", 2: "auto" });
+    expect(s.cells[0]).toBe(Cell.EMPTY);
+  });
+
+  it("never reveals the solution in guided mode until the stroke is let go", () => {
+    const store = createGameStore(PLUS, "guided");
+    store.getState().previewCells([0, 1], FILL); // cell 0 is blank in the picture
+    expect(store.getState().preview?.view[0]).toBe(Cell.FILLED);
+    expect(store.getState().heartsLeft).toBe(3);
+    store.getState().commitCells([0, 1], FILL);
+    const s = store.getState();
+    expect(s.heartsLeft).toBe(2);
+    expect(s.cells[0]).toBe(Cell.WRONG_FILL);
+    expect(s.cells[1]).toBe(Cell.EMPTY);
+  });
+
+  it("reports one sound event for a whole committed stroke", () => {
+    const store = createGameStore(PLUS, "classic", null, { autoCross: false });
+    const events: GameEvent[] = [];
+    store.subscribeEvents((e) => events.push(e));
+    store.getState().previewCells([3], FILL);
+    store.getState().previewCells([3, 4, 5], FILL);
+    store.getState().commitCells([3, 4, 5], FILL);
+    expect(events.filter((e) => e.type === "preview")).toEqual([
+      { type: "preview", tool: "fill", grew: true },
+      { type: "preview", tool: "fill", grew: true },
+    ]);
+    expect(events.filter((e) => e.type === "fill")).toHaveLength(1);
+  });
+
+  it("drops the preview when the board changes underneath it", () => {
+    const store = createGameStore(PLUS, "classic", null, { autoCross: false });
+    store.getState().paintCells([4], FILL);
+    store.getState().previewCells([3], FILL);
+    store.getState().undo();
+    expect(store.getState().preview).toBeNull();
+  });
+});

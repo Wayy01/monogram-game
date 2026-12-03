@@ -8,9 +8,11 @@ import {
   isSolved,
   newSnapshot,
   paint,
+  previewStroke,
   wrongCells,
   type GameSnapshot,
   type GameStatus,
+  type GhostKind,
   type LineRef,
   type PuzzleSpec,
 } from "./engine";
@@ -25,6 +27,8 @@ export type GameEvent =
   | { type: "mistake"; index: number; heartsLeft: number }
   | { type: "lines"; lines: LineRef[] }
   | { type: "hint"; deduction: LineDeduction | null; fixed: number }
+  /** A drag's preview grew or shrank (nothing is committed yet). */
+  | { type: "preview"; tool: Tool; grew: boolean }
   | { type: "undo" }
   | { type: "redo" }
   | { type: "won" }
@@ -49,6 +53,12 @@ export interface GameState extends GameSnapshot {
   fx: Record<number, CellFx>;
   /** Lines to flash (completed / hinted). `id` changes for every flash. */
   flash: { id: number; lines: LineRef[]; kind: "complete" | "hint" } | null;
+  /**
+   * The drag in progress, shown but not yet committed: `view` is the board as
+   * it would be if the stroke were let go now (auto-cross included), `ghost`
+   * marks the cells that differ. Cleared whenever the board really changes.
+   */
+  preview: { view: CellValue[]; ghost: Record<number, GhostKind>; count: number } | null;
   /** Increments whenever the board changes — used to debounce saves. */
   revision: number;
   canUndo: boolean;
@@ -63,11 +73,19 @@ export interface GameActions {
   /** Decides what a stroke starting at `index` will do. */
   strokeModeAt(index: number, tool: Tool): StrokeMode;
   beginStroke(): void;
-  /** Paints cells in order; in guided mode stops at the first mistake. Returns false if the stroke should end. */
-  paintCells(indices: readonly number[], mode: StrokeMode): boolean;
+  /**
+   * Paints cells in order; in guided mode stops at the first mistake. Returns false if the stroke should end.
+   * `batch` reports one fill/cross/erase event for the whole call instead of one per cell.
+   */
+  paintCells(indices: readonly number[], mode: StrokeMode, opts?: { batch?: boolean }): boolean;
   endStroke(): void;
   /** Reverts the stroke in progress (e.g. a second finger turned it into a pinch). */
   cancelStroke(): void;
+  /** Shows what painting `indices` would do, without changing the board. */
+  previewCells(indices: readonly number[], mode: StrokeMode): void;
+  clearPreview(): void;
+  /** Lets go of a drag: paints `indices` as one undoable stroke (checked in guided mode) and clears the preview. */
+  commitCells(indices: readonly number[], mode: StrokeMode): void;
   undo(): void;
   redo(): void;
   requestHint(): boolean;
@@ -160,7 +178,7 @@ export function createGameStore(
       else if (state.mode === "guided" && heartsLeft <= 0) status = "lost";
       if (status === "won") events.push({ type: "won" });
       if (status === "lost") events.push({ type: "lost" });
-      set({ ...extra, cells, fx, flash, status, started: true, revision: state.revision + 1 });
+      set({ ...extra, cells, fx, flash, status, preview: null, started: true, revision: state.revision + 1 });
       events.forEach(emit);
       return status;
     };
@@ -180,6 +198,7 @@ export function createGameStore(
       autoCross: opts?.autoCross ?? true,
       started: Boolean(resumable && initial && initial.elapsedMs > 0),
       flash: null,
+      preview: null,
       revision: 0,
       canUndo: false,
       canRedo: false,
@@ -199,7 +218,7 @@ export function createGameStore(
         pending = [];
       },
 
-      paintCells: (indices, stroke) => {
+      paintCells: (indices, stroke, opts) => {
         const state = get();
         if (state.status !== "playing") return false;
         const cells = [...state.cells] as CellValue[];
@@ -231,7 +250,11 @@ export function createGameStore(
         }
         if (!changes.length) return !stopped;
 
-        const status = commit(cells, changes, { heartsLeft, mistakes }, events, { touched });
+        // One sound for a whole let-go stroke, not one per cell (the last of each kind wins).
+        const reported = opts?.batch
+          ? events.filter((e, k) => !(e.type === "fill" || e.type === "cross" || e.type === "erase") || !events.slice(k + 1).some((n) => n.type === e.type))
+          : events;
+        const status = commit(cells, changes, { heartsLeft, mistakes }, reported, { touched });
         if (pending) pending.push(...changes);
         else {
           record(changes);
@@ -255,6 +278,27 @@ export function createGameStore(
         set({ cells, revision: get().revision + 1 });
       },
 
+      previewCells: (indices, stroke) => {
+        const state = get();
+        if (state.status !== "playing") return;
+        const { view, ghost, painted } = previewStroke(spec, state.mode, state.cells, indices, stroke, state.autoCross);
+        const before = state.preview?.count ?? 0;
+        set({ preview: { view, ghost, count: painted.length } });
+        if (painted.length !== before) emit({ type: "preview", tool: stroke.tool, grew: painted.length > before });
+      },
+
+      clearPreview: () => {
+        if (get().preview) set({ preview: null });
+      },
+
+      commitCells: (indices, stroke) => {
+        const s = get();
+        s.beginStroke();
+        s.paintCells(indices, stroke, { batch: true });
+        s.endStroke();
+        get().clearPreview();
+      },
+
       undo: () => {
         const state = get();
         if (state.status !== "playing" || state.mode !== "classic") return;
@@ -263,7 +307,7 @@ export function createGameStore(
           beforeReset = null;
           past = p;
           future = f;
-          set({ ...snap, cells: [...snap.cells], fx: {}, flash: null, revision: state.revision + 1 });
+          set({ ...snap, cells: [...snap.cells], fx: {}, flash: null, preview: null, revision: state.revision + 1 });
           emit({ type: "undo" });
           publishHistory();
           return;
@@ -347,7 +391,7 @@ export function createGameStore(
         pending = null;
         beforeReset = null;
         const f = fresh(m ?? get().mode);
-        set({ ...f, status: "playing", started: true, flash: null, revision: get().revision + 1, canUndo: false, canRedo: false });
+        set({ ...f, status: "playing", started: true, flash: null, preview: null, revision: get().revision + 1, canUndo: false, canRedo: false });
       },
 
       quickReset: () => {

@@ -55,9 +55,17 @@ export function chaptersWithLevels(): { chapter: ChapterDefinition; levels: Leve
   );
 }
 
-/** A level is playable when it is the first one or the previous one is completed. */
+/**
+ * Every level, chapter and finale page is open from the start: players can
+ * jump to any puzzle they like. Set to `false` to bring back the classic
+ * journey (level n opens when level n − 1 is solved, a finale page when its
+ * chapter is awake).
+ */
+export const EVERYTHING_UNLOCKED = true;
+
+/** A level is playable when everything is unlocked, it is the first one, or the previous one is completed. */
 export function isUnlocked(level: Level, completed: ReadonlySet<string>): boolean {
-  if (level.number === 1) return true;
+  if (EVERYTHING_UNLOCKED || level.number === 1) return true;
   const prev = LEVELS[level.number - 2];
   return prev ? completed.has(prev.id) : true;
 }
@@ -118,8 +126,9 @@ export function pageForChapter(chapterId: string): MangaPage | undefined {
   return PAGES.find((p) => p.chapter === chapterId);
 }
 
-/** A finale page opens once every level of its chapter is awake. */
+/** A finale page opens once every level of its chapter is awake (or when everything is unlocked). */
 export function isPageUnlocked(page: MangaPage, completed: ReadonlySet<string>): boolean {
+  if (EVERYTHING_UNLOCKED) return true;
   const levels = LEVELS.filter((l) => l.chapter === page.chapter);
   return levels.length > 0 && levels.every((l) => completed.has(l.id));
 }

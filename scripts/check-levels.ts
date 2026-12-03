@@ -6,6 +6,7 @@
  * puzzle has exactly one solution reachable by line logic alone (no guessing).
  */
 import { validateArt } from "../src/game/art";
+import { fullLines } from "../src/game/clues";
 import { rateDifficulty, solveByLines } from "../src/game/solver";
 import { CHAPTERS } from "../src/content/chapters";
 import { LEVELS, PAGES, type Puzzle } from "../src/content/registry";
@@ -51,7 +52,11 @@ for (const level of LEVELS) {
     }
     const filled = level.art.join("").replaceAll(".", "").length;
     const rating = rateDifficulty(level.clues);
-    detail = `${level.width}×${level.height}, ${Math.round((filled / (level.width * level.height)) * 100)}% filled, ${result.passes} logic passes, computed difficulty ${rating.rating} (authored ${level.difficulty})`;
+    const full = fullLines(level.clues);
+    const fullCount = full.rows.length + full.cols.length;
+    if (fullCount === 0) problems.push("no full row or column: give the picture at least one line filled edge to edge (a ground line, a beam, wings…)");
+    else if (fullCount > 3) warnings.push(`${fullCount} full lines make the start very easy (aim for 1–3)`);
+    detail = `${level.width}×${level.height}, ${Math.round((filled / (level.width * level.height)) * 100)}% filled, ${fullCount} full ${fullCount === 1 ? "line" : "lines"}, ${result.passes} logic passes, computed difficulty ${rating.rating} (authored ${level.difficulty})`;
     if (Math.abs(rating.rating - level.difficulty) >= 2) warnings.push(`authored difficulty ${level.difficulty} is far from the computed ${rating.rating}`);
   }
 

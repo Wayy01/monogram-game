@@ -219,6 +219,58 @@ export function autoCrossAround(
   return { lines, crossed };
 }
 
+/** How a previewed cell differs from the board: painted by the stroke, erased by it, or auto-crossed. */
+export type GhostKind = "paint" | "erase" | "auto";
+
+export interface StrokePreview {
+  /** The board as it would look once the stroke is let go (auto-cross included). */
+  view: CellValue[];
+  /** Only the cells that would change, and how. */
+  ghost: Record<number, GhostKind>;
+  /** Cells the stroke itself would change, in stroke order. */
+  painted: number[];
+}
+
+/**
+ * What a drag would do if it were let go now, without committing anything.
+ * Mirrors `paint` + auto-cross, but never looks at the solution: in guided
+ * mode the marks are shown as the player meant them, and only checked (and
+ * charged for) when the stroke is committed. Pure.
+ */
+export function previewStroke(
+  spec: PuzzleSpec,
+  mode: GameMode,
+  cells: readonly CellValue[],
+  indices: readonly number[],
+  stroke: StrokeMode,
+  autoCross: boolean,
+): StrokePreview {
+  const view = [...cells] as CellValue[];
+  const ghost: Record<number, GhostKind> = {};
+  const painted: number[] = [];
+  const target = stroke.tool === "fill" ? Cell.FILLED : Cell.CROSSED;
+  for (const index of indices) {
+    const current = view[index];
+    if (current === undefined) continue;
+    if (stroke.action === "clear") {
+      if (mode === "guided" && stroke.tool === "fill") continue;
+      if (stroke.tool === "cross" && autoCross && inCompleteLine(spec, view, index)) continue;
+      if (current !== target) continue;
+      view[index] = Cell.EMPTY;
+      ghost[index] = "erase";
+    } else {
+      if (current !== Cell.EMPTY) continue;
+      view[index] = target;
+      ghost[index] = "paint";
+    }
+    painted.push(index);
+  }
+  if (autoCross && painted.length) {
+    for (const i of autoCrossAround(spec, view, painted).crossed) ghost[i] = "auto";
+  }
+  return { view, ghost, painted };
+}
+
 /** True if the row or column through `index` is already complete. */
 export function inCompleteLine(spec: PuzzleSpec, cells: readonly CellValue[], index: number): boolean {
   const r = lineOf(spec, "row", Math.floor(index / spec.width));

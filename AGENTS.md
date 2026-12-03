@@ -88,16 +88,17 @@ src/
 
 - **Classic mode (default):** nothing is checked. Undo/redo work per stroke. A clue turns red only when the player's own marks make that line impossible. The puzzle is won when the filled cells exactly match the picture.
 - **Guided mode:** every move is checked. A wrong fill or cross costs one of 3 hearts and shows the truth. At 0 hearts the puzzle is lost.
-- Drags lock to one row/column and show a live run counter. Right-click marks. Pinch, ctrl+wheel or the zoom button enlarge big boards, and the clues stay sticky.
+- Drags lock to one row/column and show a live run counter. **Nothing is painted until the drag is let go**: while dragging, the stroke is a preview (pale marks with a red edge) that can grow and shrink freely, the clues judge the previewed board (a red clue / red counter means the stroke breaks that line, a ✓ means it completes it) and the crosses auto-cross would add are shown faintly. Releasing commits the stroke as one undo step; in guided mode that is also when it is checked and hearts are lost. A second finger or a cancelled pointer drops the preview. Right-click marks. Pinch, ctrl+wheel or the zoom button enlarge big boards, and the clues stay sticky.
 - When a line's drawn runs match its clues, it auto-crosses (setting). Lines with no filled cells start crossed.
 - Hints: in classic mode they first erase wrong marks. Otherwise they reveal everything logic can deduce in the most informative line.
 - Stars: classic 3/2/1 for 0/1/2+ hints; guided 3/2/1 for 0/1/2+ (mistakes + hints). Best stars, time, fewest hints and fewest mistakes are kept per level.
-- Level *n* unlocks when level *n − 1* is completed.
+- **Everything is unlocked:** every level, chapter and finale page can be played from the start (`EVERYTHING_UNLOCKED` in `src/content/registry.ts`; set it to `false` to bring back "level *n* opens when level *n − 1* is solved"). The map still marks the first unsolved level as the current one.
+- **Every story level has at least one full row or column** (a ground line, a beam, a sea line, wings tip to tip…) so there is always an obvious first stroke. `levels:check` and the tests enforce it; aim for 1–3.
 - **Restart** (↺ at the right end of the bottom toolbar / Shift+R) is instant with no confirmation. In classic mode the next undo brings the old board back.
 - **Charms:** on a level's or panel's intro, pick an awakened familiar. Its element decides the perk (`src/content/charms.ts`): ink the fullest row/column, cross the border blanks, reveal a centre patch, +1 heart (guided only), +1 hint… A charmed clear completes the puzzle and unlocks what's next, but records **0 stars and no records**; it earns a seal (`charm_id`) instead. Not available on the daily.
 - **Tales** unlock at 3 stars (so never through a charm).
 - **Chapters:** Whisperwood, Mistpeak Pass, Moonlit Shrine, The Inkwell Abyss, Lantern Harbor (map scenery: forest, mountain, shrine, abyss, harbor).
-- **Manga pages** unlock when every level in their chapter is awake. They never gate the next chapter. Panels can be solved in any order.
+- **Manga pages** are open from the start too (with `EVERYTHING_UNLOCKED` off they open once every level in their chapter is awake). They never gate the next chapter. Panels can be solved in any order.
 - **Daily inkblot:** one per UTC day, sized by weekday (Mon–Tue 10, Wed–Fri 15, Sat–Sun 20). Ranked by time + 30 s per hint, using the **first** clear only. Today's and yesterday's dailies are playable; streaks count consecutive solved days.
 - **Puzzle ids** in `level_progress.level_id`: level slugs, `pg-<page id>-<n>` for panels, `daily-YYYY-MM-DD` for dailies. All of them are permanent keys.
 - **Recovery codes** (Settings → Backup): 16 Crockford-base32 characters, created on first view. Restoring on another device merges that device's progress, bonds and stickers into the code's player (best of both) and switches the cookie.

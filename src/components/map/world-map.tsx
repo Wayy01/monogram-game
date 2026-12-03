@@ -10,7 +10,7 @@ import { VOICES } from "@/content/voices";
 import { seeded } from "@/lib/format";
 import type { ProgressMap } from "@/lib/progress-types";
 
-import { InkPicture } from "../familiar/ink-picture";
+import { FamiliarArt } from "../familiar/familiar-art";
 import { ensoPath } from "../logo";
 import { CharmSeal, DifficultyMarks, LockIcon, StarGem } from "../ui/icons";
 import { MapProp, type PropKind } from "./props";
@@ -358,7 +358,8 @@ function LevelNode({
       </svg>
       <span className="relative grid size-[62px] place-items-center overflow-hidden rounded-full">
         {state === "done" ? (
-          <InkPicture level={level} className="size-full" framed />
+          // An awakened familiar shows itself on the map (its solved picture is on the board and in the Grimoire).
+          <FamiliarArt levelId={level.id} animated={false} className="size-full scale-[1.22]" />
         ) : state === "locked" ? (
           <LockIcon size={24} className="text-graphite" />
         ) : (

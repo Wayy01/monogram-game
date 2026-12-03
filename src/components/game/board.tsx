@@ -34,7 +34,9 @@ export function fitCellSize(level: Puzzle, box: { width: number; height: number 
 /* ── cells ───────────────────────────────────────────────────────── */
 
 const Cell = memo(function Cell({ store, index, w, h }: { store: GameStoreApi; index: number; w: number; h: number }) {
-  const v = useStore(store, (s) => s.cells[index]);
+  // While dragging, cells show the stroke's preview; it is only committed on release.
+  const v = useStore(store, (s) => (s.preview ? s.preview.view[index] : s.cells[index]));
+  const ghost = useStore(store, (s) => s.preview?.ghost[index]);
   const fx = useStore(store, (s) => s.fx[index]);
   const r = Math.floor(index / w);
   const c = index % w;
@@ -42,7 +44,8 @@ const Cell = memo(function Cell({ store, index, w, h }: { store: GameStoreApi; i
     <div
       className="cell"
       data-v={v}
-      data-fx={fx?.kind}
+      data-ghost={ghost}
+      data-fx={ghost ? undefined : fx?.kind}
       data-ec={c % 5 === 4 && c !== w - 1 ? "" : undefined}
       data-er={r % 5 === 4 && r !== h - 1 ? "" : undefined}
       data-last-c={c === w - 1 ? "" : undefined}
@@ -58,9 +61,11 @@ const Cell = memo(function Cell({ store, index, w, h }: { store: GameStoreApi; i
 
 const ClueLine = memo(function ClueLine({ store, axis, index, clues }: { store: GameStoreApi; axis: "row" | "col"; index: number; clues: readonly number[] }) {
   // Encode to a string so zustand's equality check stays cheap and stable.
+  // During a drag the clues judge the previewed board, so a stroke shows whether it fits before it is let go.
+  // (Committed guided marks are always true, so errors only ever show there for a preview.)
   const status = useStore(store, (s) => {
-    const st = clueState(s.spec, s.cells, axis, index);
-    return `${st.complete ? "C" : "-"}${st.error && s.mode === "classic" ? "E" : "-"}${st.done.map((d) => (d ? "1" : "0")).join("")}`;
+    const st = clueState(s.spec, s.preview?.view ?? s.cells, axis, index);
+    return `${st.complete ? "C" : "-"}${st.error && (s.mode === "classic" || s.preview) ? "E" : "-"}${st.done.map((d) => (d ? "1" : "0")).join("")}`;
   });
   return (
     <div
@@ -108,9 +113,11 @@ function LineFlashes({ store }: { store: GameStoreApi }) {
 
 /* ── the board ───────────────────────────────────────────────────── */
 
+/** A drag in progress. Nothing is painted until it is let go; until then the store only previews it. */
 interface Stroke {
   pointerId: number;
   start: number;
+  /** Where the stroke currently ends (on the locked row/column). */
   last: number;
   axis: "row" | "col" | null;
   mode: StrokeMode;
@@ -177,6 +184,19 @@ export function Board({
     else board.removeAttribute("data-keyboard");
   };
 
+  /** Cells from the stroke's start to its current end, along the locked row/column. */
+  const strokePath = (s: Stroke): number[] => {
+    if (s.axis === null || s.last === s.start) return [s.start];
+    const step = s.axis === "row" ? Math.sign((s.last % w) - (s.start % w)) : Math.sign(Math.floor(s.last / w) - Math.floor(s.start / w)) * w;
+    const path: number[] = [];
+    for (let i = s.start; ; i += step) {
+      path.push(i);
+      if (i === s.last) break;
+    }
+    return path;
+  };
+
+  /** The live run counter: length of the stroke, red if its line can no longer fit the clues, ticked if it completes it. */
   const showCount = (s: Stroke | null, at?: number) => {
     const el = counterRef.current;
     if (!el) return;
@@ -185,9 +205,12 @@ export function Board({
       return;
     }
     const n = Math.abs(Math.floor(at / w) - Math.floor(s.start / w)) + Math.abs((at % w) - (s.start % w)) + 1;
+    const st = store.getState();
+    const line = clueState(st.spec, st.preview?.view ?? st.cells, s.axis, s.axis === "row" ? Math.floor(s.start / w) : s.start % w);
     el.textContent = String(n);
     el.style.setProperty("--sr", String(Math.floor(at / w)));
     el.style.setProperty("--sc", String(at % w));
+    el.setAttribute("data-state", line.error ? "error" : line.complete ? "done" : "");
     el.setAttribute("data-show", "");
   };
 
@@ -244,13 +267,9 @@ export function Board({
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     e.currentTarget.setPointerCapture(e.pointerId);
 
-    // A second finger turns the gesture into pinch/pan and undoes the stroke it began.
+    // A second finger turns the gesture into pinch/pan and drops the stroke it began.
     if (pointers.current.size >= 2) {
-      if (stroke.current) {
-        store.getState().cancelStroke();
-        stroke.current = null;
-        showCount(null);
-      }
+      finishStroke(false);
       startPinch();
       return;
     }
@@ -262,15 +281,17 @@ export function Board({
     stroke.current = { pointerId: e.pointerId, start: index, last: index, axis: null, mode };
     setCursor(index);
     setGuide(index);
-    store.getState().beginStroke();
-    if (!store.getState().paintCells([index], mode)) endStrokeNow();
+    store.getState().previewCells([index], mode);
   };
 
-  const endStrokeNow = () => {
-    if (!stroke.current) return;
+  /** Ends the drag: `commit` paints the previewed cells (one undo step), otherwise they are dropped. */
+  const finishStroke = (commit: boolean) => {
+    const s = stroke.current;
+    if (!s) return;
     stroke.current = null;
-    store.getState().endStroke();
     showCount(null);
+    if (commit) store.getState().commitCells(strokePath(s), s.mode);
+    else store.getState().clearPreview();
   };
 
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
@@ -294,30 +315,23 @@ export function Board({
     const sc = s.start % w;
     let r = Math.floor(raw / w);
     let c = raw % w;
-    if (s.axis === null) {
-      if (raw === s.start) return;
-      s.axis = Math.abs(r - sr) > Math.abs(c - sc) ? "col" : "row";
+    let target = s.start;
+    if (raw === s.start) {
+      // Back on the first cell: the stroke may set off again in another direction.
+      s.axis = null;
+    } else {
+      s.axis ??= Math.abs(r - sr) > Math.abs(c - sc) ? "col" : "row";
+      if (s.axis === "row") r = sr;
+      else c = sc;
+      target = r * w + c;
     }
-    if (s.axis === "row") r = sr;
-    else c = sc;
-    const target = r * w + c;
     if (target === s.last) return;
 
-    // Paint every cell between the last painted cell and the target.
-    const lr = Math.floor(s.last / w);
-    const lc = s.last % w;
-    const path: number[] = [];
-    if (s.axis === "row") {
-      const dir = Math.sign(c - lc);
-      for (let x = lc + dir; dir > 0 ? x <= c : x >= c; x += dir) path.push(sr * w + x);
-    } else {
-      const dir = Math.sign(r - lr);
-      for (let y = lr + dir; dir > 0 ? y <= r : y >= r; y += dir) path.push(y * w + sc);
-    }
+    // Drag back and forth freely: the preview always runs from the start cell to here.
     s.last = target;
     setGuide(target);
+    store.getState().previewCells(strokePath(s), s.mode);
     showCount(s, target);
-    if (!store.getState().paintCells(path, s.mode)) endStrokeNow();
   };
 
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
@@ -329,8 +343,14 @@ export function Board({
       }
       return;
     }
-    if (stroke.current?.pointerId === e.pointerId) endStrokeNow();
+    if (stroke.current?.pointerId === e.pointerId) finishStroke(true);
     if (e.pointerType !== "mouse") setGuide(null);
+  };
+
+  /** The browser took the pointer away (scroll, gesture): drop the stroke instead of painting it. */
+  const onPointerCancel = (e: PointerEvent<HTMLDivElement>) => {
+    if (stroke.current?.pointerId === e.pointerId) finishStroke(false);
+    onPointerUp(e);
   };
 
   /* ctrl + wheel (and trackpad pinch) zooms around the pointer */
@@ -460,7 +480,7 @@ export function Board({
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
+        onPointerCancel={onPointerCancel}
         onPointerLeave={(e) => e.pointerType === "mouse" && !stroke.current && setGuide(null)}
         onContextMenu={(e) => e.preventDefault()}
         onKeyDown={onKeyDown}

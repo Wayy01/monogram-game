@@ -27,11 +27,16 @@ export default function LanternmawArt({ className = "", animated = true, title =
         <path d="M214 130L224 104L238 128M250 134L264 110L274 140M282 150L298 132L302 162" fill={PAPER} stroke={INK} strokeWidth="5" strokeLinejoin="round" />
         {/* the lure: a stalk arching forward to a red paper lantern */}
         <g className="a-sway-r" style={{ transformBox: "view-box", transformOrigin: "208px 132px" }}>
-          <path d="M208 132C196 76 150 52 112 70" fill="none" stroke={INK} strokeWidth="6" strokeLinecap="round" />
-          <path d="M104 66C124 66 132 86 130 100C128 116 118 124 104 124C90 124 80 116 78 100C76 86 84 66 104 66Z" fill={RED} stroke={INK} strokeWidth="5" />
-          <path d="M80 94H128M82 108H126" stroke={INK} strokeWidth="2.5" />
-          <path d="M96 62H112M98 128H110" stroke={INK} strokeWidth="5" strokeLinecap="round" />
-          <path className="a-glow" d="M92 84C94 78 98 76 102 76" fill="none" stroke={PAPER} strokeWidth="4" strokeLinecap="round" />
+          <path d="M208 132C196 76 150 58 116 58" fill="none" stroke={INK} strokeWidth="6" strokeLinecap="round" />
+          {/* glow rays */}
+          <path className="a-glow" d="M58 98H44M152 98H166M72 64L62 54M138 64L148 54M72 134L62 144M138 134L148 144" stroke={INK} strokeWidth="3.5" strokeLinecap="round" />
+          {/* a little chōchin: black caps, red paper, curved ribs, a tassel */}
+          <path d="M90 58H120L127 72H83Z" fill={INK} stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+          <path d="M105 70C133 70 142 86 142 99C142 113 133 128 105 128C77 128 68 113 68 99C68 86 77 70 105 70Z" fill={RED} stroke={INK} strokeWidth="5" />
+          <path d="M73 85Q105 94 137 85M69 99Q105 108 141 99M73 113Q105 122 137 113" fill="none" stroke={INK} strokeWidth="2.5" />
+          <path d="M84 126H126L120 139H90Z" fill={INK} stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+          <path d="M105 139V154" stroke={INK} strokeWidth="4" strokeLinecap="round" />
+          <path className="a-glow" d="M84 92C86 84 90 80 96 78" fill="none" stroke={PAPER} strokeWidth="4" strokeLinecap="round" />
         </g>
         <g className="a-breathe" style={{ transformBox: "view-box", transformOrigin: "220px 336px" }}>
           <path d={body} fill={INK} filter={brush(u)} />

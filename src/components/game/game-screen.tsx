@@ -194,6 +194,13 @@ export function GameScreen({
           setAnnounce(`Mistake! ${e.heartsLeft} ${e.heartsLeft === 1 ? "heart" : "hearts"} left.`);
           break;
         }
+        case "preview":
+          // Feel the drag grow cell by cell; the marks are stamped in on release.
+          if (e.grew) {
+            play(e.tool === "fill" ? "fill" : "cross");
+            haptic("tap");
+          }
+          break;
         case "lines":
           play("line", e.lines);
           haptic("line");

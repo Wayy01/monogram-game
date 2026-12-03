@@ -95,6 +95,7 @@ Then give it an accessory anchor (where a bow sits on its head, in the 400×400 
 - One string per row, one character per cell, all rows the same length.
 - `.` is a blank cell. **Any other character is a filled cell.** The character only picks the fill used when the solved picture is re-inked, so you can mix fills freely without changing the puzzle.
 - Size: 5×5 up to 30×30. Boards from 20×20 up get pinch-zoom on phones automatically.
+- **At least one full line.** Every story level needs a row or column that is filled edge to edge, so players always have an obvious first stroke to guide the rest of the picture. Make it part of the drawing: a ground or sand line, a branch, a beam the subject hangs from, a sea line, wings or a body that span the board. Aim for 1–3; `levels:check` fails without one and warns above three.
 
 ### Palette = ink tokens
 
@@ -117,6 +118,8 @@ When the player finishes, `src/game/trace.ts` turns each palette region into smo
 - Holes (blank cells inside a shape) become paper areas with an ink outline, so they read as **eyes, spots and folds**.
 - 1-cell-wide lines become flowing brush strokes. **Line-art puzzles look great and play hard.**
 - Two filled regions with different tokens get an ink line between them, so colour changes show up even though the puzzle itself only sees filled vs blank.
+- That works for different *characters* with the same token too: alternating `w` and `v` (both `paper`) bands draw as ribs (Lampwick's lantern), a `u` paper eye inside a `w` paper beak stays its own shape (Crowmask).
+- Everything is rounded, so details under 2×2 cells blur away. Readable reveals come from a bold silhouette, a paper face or body with ink features, one tone for shading and one red accent. Always check the reveal in `levels:preview`.
 
 ### Difficulty
 
@@ -212,7 +215,7 @@ To pivot around a specific point add `style={{ transformBox: "view-box", transfo
 
 ## 3. Register it
 
-`npm run levels:new` does this for you. By hand: import the level in `src/content/levels/index.ts` above `// @level-imports` and add it to the array above `// @level-list`. **Array order is game order**, and levels unlock one after another.
+`npm run levels:new` does this for you. By hand: import the level in `src/content/levels/index.ts` above `// @level-imports` and add it to the array above `// @level-list`. **Array order is game order** (every level is playable from the start, but the map suggests them in this order).
 
 Never reorder or rename shipped levels: player progress is stored by `id`.
 
@@ -255,7 +258,7 @@ export default defineMangaPage({
 
 ## 6. Checklist
 
-- [ ] `npm run levels:check` passes, and the computed difficulty is close to the authored one
+- [ ] `npm run levels:check` passes (unique solution, at least one full line), and the computed difficulty is close to the authored one
 - [ ] The level has a `tale` (2–4 paragraphs) that fits its `lore`
 - [ ] It has a voice (lines, letters, a true folklore fact) in `voices.ts` and an accessory anchor in `accessories.tsx`
 - [ ] `npm run levels:preview -- <id>`: the inked reveal reads as the creature, the illustration matches the house style, the silhouette is recognisable

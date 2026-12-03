@@ -16,7 +16,7 @@ export default defineLevel({
   ],
   // 5×5 — the tutorial puzzle.
   art: [
-    ".L.L.",
+    "LLSLL",
     "..S..",
     ".BBB.",
     "BEBEB",
@@ -24,10 +24,10 @@ export default defineLevel({
   ],
   palette: {
     ".": "paper",
-    L: "tone-light",
-    S: "ink",
     B: "paper",
     E: "ink",
+    L: "tone-light",
+    S: "ink",
   },
   illustration: () => import("./illustration"),
 });
